@@ -197,67 +197,129 @@ async def history(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("\n".join(lines))
 
 
+def extract_public_profile(html: str, username: str):
+    import json
+    scripts = re.findall(
+        r'<script[^>]*id=["\\'](?:SIGI_STATE|__UNIVERSAL_DATA_FOR_REHYDRATION__)["\\'][^>]*>(.*?)</script>',
+        html, flags=re.I | re.S
+    )
+    roots = []
+    for raw in scripts:
+        try:
+            roots.append(json.loads(unescape(raw.strip())))
+        except (ValueError, TypeError):
+            pass
+
+    def walk(value):
+        if isinstance(value, dict):
+            yield value
+            for child in value.values():
+                yield from walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child)
+
+    user = None
+    stats = {}
+    for root in roots:
+        for node in walk(root):
+            info = node.get("userInfo") if isinstance(node, dict) else None
+            if isinstance(info, dict) and isinstance(info.get("user"), dict):
+                candidate = info["user"]
+                if str(candidate.get("uniqueId", username)).lower() == username.lower():
+                    user, stats = candidate, info.get("stats") or {}
+                    break
+            users = node.get("users") if isinstance(node, dict) else None
+            if isinstance(users, dict):
+                candidate = next((v for k, v in users.items()
+                                  if k.lower() == username.lower() and isinstance(v, dict)), None)
+                if candidate:
+                    user = candidate
+                    break
+        if user:
+            break
+    if not user:
+        return None
+
+    def get(obj, *keys):
+        if not isinstance(obj, dict):
+            return None
+        return next((obj[k] for k in keys if obj.get(k) not in (None, "")), None)
+
+    return {
+        "username": get(user, "uniqueId", "username") or username,
+        "user_id": get(user, "id", "uid"),
+        "nickname": get(user, "nickname", "displayName"),
+        "bio": get(user, "signature", "bioDescription", "bio"),
+        "verified": get(user, "verified", "isVerified"),
+        "private": get(user, "privateAccount", "isPrivate"),
+        "avatar": get(user, "avatarLarger", "avatarMedium", "avatarThumb"),
+        "bio_link": get(user, "bioLink", "bio_url", "bioUrl"),
+        "followers": get(stats, "followerCount", "follower_count"),
+        "following": get(stats, "followingCount", "following_count"),
+        "likes": get(stats, "heartCount", "likesCount", "likes_count"),
+        "videos": get(stats, "videoCount", "video_count"),
+        "friends": get(stats, "friendCount", "friend_count"),
+    }
+
+
 async def fetch_public_profile(profile_url: str):
-    """Fetch only TikTok's official public creator-profile oEmbed metadata."""
-    endpoint = "https://www.tiktok.com/oembed"
+    """Read public profile JSON when TikTok includes it; fall back to official oEmbed."""
+    username = profile_url.rsplit("/@", 1)[-1].split("/", 1)[0]
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/json",
+        "Referer": "https://www.tiktok.com/",
+    }
     try:
-        async with httpx.AsyncClient(
-            timeout=httpx.Timeout(12.0),
-            headers={"Accept": "application/json", "User-Agent": "TikTokIntelligenceBot/1.0"},
-            follow_redirects=True,
-        ) as client:
-            response = await client.get(endpoint, params={"url": profile_url})
+        async with httpx.AsyncClient(timeout=httpx.Timeout(15.0), headers=headers, follow_redirects=True) as client:
+            page = await client.get(profile_url)
+            if page.status_code == 200:
+                profile = extract_public_profile(page.text, username)
+                if profile:
+                    profile["source"] = "TikTok public profile page"
+                    profile["author_url"] = profile_url
+                    return profile, None
+
+            response = await client.get("https://www.tiktok.com/oembed",
+                                        params={"url": profile_url},
+                                        headers={"Accept": "application/json"})
             response.raise_for_status()
             data = response.json()
 
         if not isinstance(data, dict):
-            log.warning("TikTok oEmbed returned an unexpected JSON shape")
-            return None, "أعاد TikTok استجابة غير مفهومة. حاول مرة أخرى لاحقاً."
-
+            return None, "أعاد TikTok استجابة غير مفهومة."
         embed_html = data.get("html", "") or ""
-        match = re.search(r'data-unique-id=["\']([^"\']+)["\']', embed_html)
+        match = re.search(r'data-unique-id=["\\']([^"\\']+)["\\']', embed_html)
         return {
+            "username": match.group(1) if match else username,
             "title": unescape(str(data.get("title", ""))).strip(),
             "author_name": unescape(str(data.get("author_name", ""))).strip(),
             "author_url": str(data.get("author_url", "")).strip(),
-            "username": match.group(1) if match else "",
-            "provider": str(data.get("provider_name", "TikTok")),
+            "source": "TikTok official Creator Profile oEmbed",
         }, None
-
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
-        log.warning("TikTok oEmbed returned HTTP %s", status)
-        if status == 400:
-            message = (
-                "TikTok رفض طلب المعاينة (400). هذا لا يثبت أن الحساب خاص أو غير موجود؛ "
-                "قد تكون صيغة الرابط أو إتاحة المعاينة غير مقبولة لدى TikTok."
-            )
-        elif status == 401:
-            message = "رفض TikTok الوصول إلى المعاينة (401). لا يمكن تأكيد حالة الحساب من هذا الرد وحده."
+        log.warning("TikTok profile lookup returned HTTP %s", status)
+        if status == 429:
+            msg = "TikTok حدّ من الطلبات مؤقتاً (429). انتظر قليلاً."
         elif status == 403:
-            message = "TikTok منع طلب المعاينة (403). قد يكون الوصول مقيداً مؤقتاً أو حسب الصفحة."
+            msg = "TikTok منع الوصول إلى الصفحة (403)."
         elif status == 404:
-            message = "لم تتوفر معاينة لهذا الرابط (404). تحقق من اسم المستخدم أو جرّب لاحقاً."
-        elif status == 429:
-            message = "TikTok حدّ من الطلبات مؤقتاً (429). انتظر قليلاً قبل إعادة الفحص."
+            msg = "لم تتوفر صفحة لهذا الرابط (404). تحقق من اسم المستخدم."
         elif 500 <= status <= 599:
-            message = "خوادم TikTok تواجه مشكلة مؤقتة. أعد المحاولة لاحقاً."
+            msg = "خوادم TikTok تواجه مشكلة مؤقتة."
         else:
-            message = f"تعذر إكمال المعاينة بسبب استجابة TikTok (HTTP {status})."
-        return None, message
-
+            msg = f"تعذر الفحص بسبب استجابة TikTok (HTTP {status})."
+        return None, msg
     except httpx.TimeoutException:
-        log.warning("TikTok oEmbed request timed out")
-        return None, "انتهت مهلة الاتصال بـ TikTok. أعد المحاولة بعد قليل."
+        return None, "انتهت مهلة الاتصال بـ TikTok."
     except httpx.RequestError as exc:
-        log.warning("TikTok oEmbed network error: %s", type(exc).__name__)
-        return None, "تعذر الاتصال بخدمة TikTok حالياً. تحقق لاحقاً."
-    except ValueError:
-        log.warning("TikTok oEmbed returned invalid JSON")
-        return None, "وصل رد غير صالح من TikTok. أعد المحاولة لاحقاً."
-    except (TypeError, AttributeError) as exc:
-        log.warning("TikTok oEmbed response parsing failed: %s", type(exc).__name__)
-        return None, "تعذر قراءة بيانات المعاينة التي أعادها TikTok."
+        log.warning("TikTok network error: %s", type(exc).__name__)
+        return None, "تعذر الاتصال بصفحة TikTok حالياً."
+    except (ValueError, TypeError, AttributeError) as exc:
+        log.warning("TikTok parsing failed: %s", type(exc).__name__)
+        return None, "تعذر قراءة بيانات صفحة TikTok العامة."
 
 
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -277,27 +339,35 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     profile, error = await fetch_public_profile(profile_url)
 
     if profile:
+        def shown(value):
+            return str(value) if value is not None and value != "" else "غير متاح"
+
         lines = [
             "🎯 تقرير TikTok Intelligence",
-            f"• اسم المستخدم المطلوب: @{username}",
-            f"• الاسم الظاهر من معاينة TikTok: {profile['author_name'] or 'غير متاح'}",
-            f"• عنوان الملف: {profile['title'] or 'غير متاح'}",
-            f"• رابط الملف: {profile['author_url'] or profile_url}",
-            f"• username داخل معاينة TikTok: @{profile['username']}" if profile["username"] else "• username داخل المعاينة: غير متاح",
-            "• مصدر البيانات: TikTok الرسمي - Creator Profile oEmbed",
+            f"• اسم المستخدم: @{shown(profile.get('username') or username)}",
+            f"• الاسم الظاهر: {shown(profile.get('nickname') or profile.get('author_name'))}",
+            f"• TikTok ID: {shown(profile.get('user_id'))}",
+            f"• المتابعون: {shown(profile.get('followers'))}",
+            f"• المتابَعون: {shown(profile.get('following'))}",
+            f"• إجمالي الإعجابات: {shown(profile.get('likes'))}",
+            f"• عدد الفيديوهات: {shown(profile.get('videos'))}",
+            f"• الأصدقاء: {shown(profile.get('friends'))}",
+            f"• موثّق: {shown(profile.get('verified'))}",
+            f"• حساب خاص: {shown(profile.get('private'))}",
+            f"• النبذة: {shown(profile.get('bio'))}",
+            f"• رابط النبذة: {shown(profile.get('bio_link'))}",
+            f"• رابط الملف: {profile.get('author_url') or profile_url}",
+            f"• مصدر البيانات: {profile.get('source', 'TikTok public page')}",
             f"• وقت الفحص (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}",
             "",
-            "📊 إحصائيات الحساب:",
-            "• المتابعون / المتابَعون / الإعجابات / الفيديوهات: غير متاحة عبر oEmbed.",
+            "🔒 بيانات لا تظهر للعامة:",
+            "• عدد البلاغات وهوية المبلّغين والمخالفات الداخلية: غير متاحة.",
+            "• تاريخ إنشاء الحساب وسجل تغييرات الاسم واسم المستخدم: غير متاحين بشكل موثوق.",
+            "• بلد التسجيل والموقع الحالي الدقيق: غير متاحين من صفحة الحساب العامة.",
             "",
-            "🔎 معلومات لا تكشفها المعاينة العامة:",
-            "• تاريخ إنشاء الحساب وسجل تغييرات الاسم وusername: غير متاحين عبر هذه الواجهة.",
-            "• بلد إنشاء الحساب والمنطقة الحالية وموقع الشخص: غير متاحة عبر هذه الواجهة.",
-            "• البلاغات والمخالفات الداخلية والرسائل والبيانات الخاصة: لا يمكن الوصول إليها.",
-            "",
-            "ملاحظة: هذه معاينة رسمية للملف وليست واجهة إحصائيات. للحصول على الإحصائيات عبر API الرسمي، يجب أن يصرّح صاحب الحساب لتطبيق TikTok معتمد ويمنح الصلاحيات المطلوبة.",
+            "ملاحظة: قد يحجب TikTok بعض البيانات أو يغيّر بنية الصفحة؛ أي حقل غير ظاهر سيبقى (غير متاح)، ولن يتم تخمينه.",
         ]
-        await update.effective_message.reply_text("\n".join(lines), disable_web_page_preview=True)
+        await update.effective_message.reply_text("\\n".join(lines), disable_web_page_preview=True)
     else:
         await update.effective_message.reply_text(
             f"🎯 تقرير @{username}\n\n"
