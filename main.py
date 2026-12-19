@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import re
@@ -169,6 +170,8 @@ def main():
     webhook_path = BOT_TOKEN
     webhook_url = f"{PUBLIC_URL}/{webhook_path}"
     log.info("Starting owner-only Telegram bot webhook at %s", PUBLIC_URL)
+    # Python 3.14 no longer creates the main-thread event loop implicitly.
+    asyncio.set_event_loop(asyncio.new_event_loop())
     app.run_webhook(
         listen="0.0.0.0",
         port=PORT,
