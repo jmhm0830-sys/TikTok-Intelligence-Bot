@@ -20,6 +20,8 @@ logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
 )
 log = logging.getLogger("tiktok-intelligence-bot")
+# Prevent httpx INFO logs from printing Telegram API URLs containing the bot token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 def init_db():
