@@ -209,6 +209,11 @@ async def fetch_public_profile(profile_url: str):
             response = await client.get(endpoint, params={"url": profile_url})
             response.raise_for_status()
             data = response.json()
+
+        if not isinstance(data, dict):
+            log.warning("TikTok oEmbed returned an unexpected JSON shape")
+            return None, "أعاد TikTok استجابة غير مفهومة. حاول مرة أخرى لاحقاً."
+
         embed_html = data.get("html", "") or ""
         match = re.search(r'data-unique-id=["\']([^"\']+)["\']', embed_html)
         return {
@@ -218,12 +223,41 @@ async def fetch_public_profile(profile_url: str):
             "username": match.group(1) if match else "",
             "provider": str(data.get("provider_name", "TikTok")),
         }, None
+
     except httpx.HTTPStatusError as exc:
-        log.warning("TikTok oEmbed returned HTTP %s", exc.response.status_code)
-        return None, f"رفض TikTok طلب المعاينة (HTTP {exc.response.status_code})."
-    except (httpx.HTTPError, ValueError, TypeError) as exc:
-        log.warning("TikTok public profile lookup failed: %s", type(exc).__name__)
-        return None, "تعذر جلب بيانات المعاينة العامة حالياً؛ قد تكون الصفحة غير متاحة أو أن TikTok لم يستجب."
+        status = exc.response.status_code
+        log.warning("TikTok oEmbed returned HTTP %s", status)
+        if status == 400:
+            message = (
+                "TikTok رفض طلب المعاينة (400). هذا لا يثبت أن الحساب خاص أو غير موجود؛ "
+                "قد تكون صيغة الرابط أو إتاحة المعاينة غير مقبولة لدى TikTok."
+            )
+        elif status == 401:
+            message = "رفض TikTok الوصول إلى المعاينة (401). لا يمكن تأكيد حالة الحساب من هذا الرد وحده."
+        elif status == 403:
+            message = "TikTok منع طلب المعاينة (403). قد يكون الوصول مقيداً مؤقتاً أو حسب الصفحة."
+        elif status == 404:
+            message = "لم تتوفر معاينة لهذا الرابط (404). تحقق من اسم المستخدم أو جرّب لاحقاً."
+        elif status == 429:
+            message = "TikTok حدّ من الطلبات مؤقتاً (429). انتظر قليلاً قبل إعادة الفحص."
+        elif 500 <= status <= 599:
+            message = "خوادم TikTok تواجه مشكلة مؤقتة. أعد المحاولة لاحقاً."
+        else:
+            message = f"تعذر إكمال المعاينة بسبب استجابة TikTok (HTTP {status})."
+        return None, message
+
+    except httpx.TimeoutException:
+        log.warning("TikTok oEmbed request timed out")
+        return None, "انتهت مهلة الاتصال بـ TikTok. أعد المحاولة بعد قليل."
+    except httpx.RequestError as exc:
+        log.warning("TikTok oEmbed network error: %s", type(exc).__name__)
+        return None, "تعذر الاتصال بخدمة TikTok حالياً. تحقق لاحقاً."
+    except ValueError:
+        log.warning("TikTok oEmbed returned invalid JSON")
+        return None, "وصل رد غير صالح من TikTok. أعد المحاولة لاحقاً."
+    except (TypeError, AttributeError) as exc:
+        log.warning("TikTok oEmbed response parsing failed: %s", type(exc).__name__)
+        return None, "تعذر قراءة بيانات المعاينة التي أعادها TikTok."
 
 
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
