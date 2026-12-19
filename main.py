@@ -147,7 +147,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     await update.message.reply_text(
         "طريقة الاستخدام: أرسل رابط الملف الشخصي أو @username.\n"
-        "الأوامر: /start /history /about /account /diagnose.\\n"
+        "الأوامر: /start /history /about /account /diagnose.\n"
         "لا توجد واجهة عامة موثوقة تكشف البلاغات أو المخالفات الداخلية لحسابات الآخرين. لا يعرض البوت أرقاماً مخمّنة."
     )
 
@@ -339,35 +339,49 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     profile, error = await fetch_public_profile(profile_url)
 
     if profile:
+        # Never present a different account's profile as the requested account.
+        actual_username = str(profile.get("username") or "").lstrip("@").lower()
+        requested_username = username.lstrip("@").lower()
+        if actual_username != requested_username:
+            await update.effective_message.reply_text(
+                "تعذر تأكيد أن البيانات تخص اسم المستخدم المطلوب. لم أعرض التقرير لتجنب خلط الحسابات."
+            )
+            return
+
         def shown(value):
             return str(value) if value is not None and value != "" else "غير متاح"
 
+        rows = [
+            ("اسم المستخدم", "@" + shown(profile.get("username"))),
+            ("الاسم الظاهر", shown(profile.get("nickname") or profile.get("author_name"))),
+            ("TikTok ID", shown(profile.get("user_id"))),
+            ("المتابعون", shown(profile.get("followers"))),
+            ("المتابَعون", shown(profile.get("following"))),
+            ("إجمالي الإعجابات", shown(profile.get("likes"))),
+            ("عدد الفيديوهات", shown(profile.get("videos"))),
+            ("الأصدقاء", shown(profile.get("friends"))),
+            ("موثّق", shown(profile.get("verified"))),
+            ("حساب خاص", shown(profile.get("private"))),
+            ("النبذة", shown(profile.get("bio"))),
+            ("رابط النبذة", shown(profile.get("bio_link"))),
+            ("الدولة الحالية", "غير متاحة من البيانات العامة"),
+            ("دولة إنشاء الحساب", "غير متاحة من البيانات العامة"),
+            ("رابط الملف", profile.get("author_url") or profile_url),
+            ("مصدر البيانات", profile.get("source", "TikTok public page")),
+            ("وقت الفحص UTC", datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+        ]
         lines = [
             "🎯 تقرير TikTok Intelligence",
-            f"• اسم المستخدم: @{shown(profile.get('username') or username)}",
-            f"• الاسم الظاهر: {shown(profile.get('nickname') or profile.get('author_name'))}",
-            f"• TikTok ID: {shown(profile.get('user_id'))}",
-            f"• المتابعون: {shown(profile.get('followers'))}",
-            f"• المتابَعون: {shown(profile.get('following'))}",
-            f"• إجمالي الإعجابات: {shown(profile.get('likes'))}",
-            f"• عدد الفيديوهات: {shown(profile.get('videos'))}",
-            f"• الأصدقاء: {shown(profile.get('friends'))}",
-            f"• موثّق: {shown(profile.get('verified'))}",
-            f"• حساب خاص: {shown(profile.get('private'))}",
-            f"• النبذة: {shown(profile.get('bio'))}",
-            f"• رابط النبذة: {shown(profile.get('bio_link'))}",
-            f"• رابط الملف: {profile.get('author_url') or profile_url}",
-            f"• مصدر البيانات: {profile.get('source', 'TikTok public page')}",
-            f"• وقت الفحص (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}",
-            "",
-            "🔒 بيانات لا تظهر للعامة:",
-            "• عدد البلاغات وهوية المبلّغين والمخالفات الداخلية: غير متاحة.",
-            "• تاريخ إنشاء الحساب وسجل تغييرات الاسم واسم المستخدم: غير متاحين بشكل موثوق.",
-            "• بلد التسجيل والموقع الحالي الدقيق: غير متاحين من صفحة الحساب العامة.",
-            "",
-            "ملاحظة: قد يحجب TikTok بعض البيانات أو يغيّر بنية الصفحة؛ أي حقل غير ظاهر سيبقى (غير متاح)، ولن يتم تخمينه.",
+            "┌──────────────────────",
         ]
-        await update.effective_message.reply_text("\\n".join(lines), disable_web_page_preview=True)
+        for label, value in rows:
+            lines.append(f"│ {label}: {value}")
+        lines.extend([
+            "└──────────────────────",
+            "",
+            "ملاحظة: لا يعرض TikTok الموقع الحالي أو دولة إنشاء الحساب ضمن بيانات الملف العام. لن يتم تخمين الدولة أو نسبتها للحساب دون مصدر موثوق.",
+        ])
+        await update.effective_message.reply_text("\n".join(lines), disable_web_page_preview=True)
     else:
         await update.effective_message.reply_text(
             f"🎯 تقرير @{username}\n\n"
