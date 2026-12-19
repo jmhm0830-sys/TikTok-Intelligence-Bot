@@ -1,5 +1,8 @@
 import asyncio
 import logging
+from html import unescape
+
+import httpx
 import os
 import re
 import sqlite3
@@ -194,6 +197,35 @@ async def history(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("\n".join(lines))
 
 
+async def fetch_public_profile(profile_url: str):
+    """Fetch only TikTok's official public creator-profile oEmbed metadata."""
+    endpoint = "https://www.tiktok.com/oembed"
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(12.0),
+            headers={"Accept": "application/json", "User-Agent": "TikTokIntelligenceBot/1.0"},
+            follow_redirects=True,
+        ) as client:
+            response = await client.get(endpoint, params={"url": profile_url})
+            response.raise_for_status()
+            data = response.json()
+        embed_html = data.get("html", "") or ""
+        match = re.search(r'data-unique-id=["\']([^"\']+)["\']', embed_html)
+        return {
+            "title": unescape(str(data.get("title", ""))).strip(),
+            "author_name": unescape(str(data.get("author_name", ""))).strip(),
+            "author_url": str(data.get("author_url", "")).strip(),
+            "username": match.group(1) if match else "",
+            "provider": str(data.get("provider_name", "TikTok")),
+        }, None
+    except httpx.HTTPStatusError as exc:
+        log.warning("TikTok oEmbed returned HTTP %s", exc.response.status_code)
+        return None, f"رفض TikTok طلب المعاينة (HTTP {exc.response.status_code})."
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        log.warning("TikTok public profile lookup failed: %s", type(exc).__name__)
+        return None, "تعذر جلب بيانات المعاينة العامة حالياً؛ قد تكون الصفحة غير متاحة أو أن TikTok لم يستجب."
+
+
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await owner_guard(update):
         return
@@ -204,21 +236,41 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "أرسل رابط ملف شخصي صحيح من TikTok أو اسم مستخدم مثل @username."
         )
         return
+
     save_search(profile_url)
     username = profile_url.rsplit("/@", 1)[-1]
-    await update.message.reply_text(
-        f"تم تسجيل طلب البحث عن @{username}.\n\n"
-        f"رابط الملف الشخصي: {profile_url}\n\n"
-        "تقرير المعلومات:\\n"
-        "• تاريخ إنشاء الحساب: غير متاح علناً بشكل موثوق.\\n"
-        "• تاريخ تعديل الاسم الظاهر: سجل التغييرات غير متاح علناً.\\n"
-        "• تاريخ تغيير @username: سجل التغييرات غير متاح علناً.\\n"
-        "• بلد إنشاء الحساب: غير مثبت من الملف العام.\\n"
-        "• بلد/منطقة الحساب: لا يمكن تأكيده من الملف العام؛ قد يظهر لصاحب الحساب في Account region.\\n"
-        "• الموقع الحالي: لا يمكن تحديده بدقة من رابط الحساب أو صفحته.\\n\\n"
-        "لا توجد حالياً بيانات موثوقة تم جلبها لهذه الحقول. لن أعرض تواريخ أو مواقع مخمّنة. "
-        "لفحص بيانات حسابك أنت، استخدم /account للحصول على الخطوات."
-    )
+    await update.message.reply_text("جاري جلب بيانات الملف العام من TikTok...")
+    profile, error = await fetch_public_profile(profile_url)
+
+    if profile:
+        lines = [
+            "🎯 تقرير TikTok Intelligence",
+            f"• اسم المستخدم المطلوب: @{username}",
+            f"• الاسم الظاهر من معاينة TikTok: {profile['author_name'] or 'غير متاح'}",
+            f"• عنوان الملف: {profile['title'] or 'غير متاح'}",
+            f"• رابط الملف: {profile['author_url'] or profile_url}",
+            f"• username داخل معاينة TikTok: @{profile['username']}" if profile["username"] else "• username داخل المعاينة: غير متاح",
+            "• مصدر البيانات: TikTok الرسمي - Creator Profile oEmbed",
+            f"• وقت الفحص (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')}",
+            "",
+            "📊 إحصائيات الحساب:",
+            "• المتابعون / المتابَعون / الإعجابات / الفيديوهات: غير متاحة عبر oEmbed.",
+            "",
+            "🔎 معلومات لا تكشفها المعاينة العامة:",
+            "• تاريخ إنشاء الحساب وسجل تغييرات الاسم وusername: غير متاحين عبر هذه الواجهة.",
+            "• بلد إنشاء الحساب والمنطقة الحالية وموقع الشخص: غير متاحة عبر هذه الواجهة.",
+            "• البلاغات والمخالفات الداخلية والرسائل والبيانات الخاصة: لا يمكن الوصول إليها.",
+            "",
+            "ملاحظة: هذه معاينة رسمية للملف وليست واجهة إحصائيات. للحصول على الإحصائيات عبر API الرسمي، يجب أن يصرّح صاحب الحساب لتطبيق TikTok معتمد ويمنح الصلاحيات المطلوبة.",
+        ]
+        await update.effective_message.reply_text("\n".join(lines), disable_web_page_preview=True)
+    else:
+        await update.effective_message.reply_text(
+            f"🎯 تقرير @{username}\n\n"
+            f"• رابط الملف: {profile_url}\n"
+            f"• نتيجة الفحص: {error}\n\n"
+            "لم أستخدم مواقع وسيطة أو أساليب تجاوز. جرّب لاحقاً أو أرسل رابطاً عاماً صحيحاً."
+        )
 
 
 async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
