@@ -1,8 +1,8 @@
 services:
-  - type: worker
+  - type: web
     name: tiktok-intelligence-bot
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: python main.py
     envVars:
@@ -11,4 +11,4 @@ services:
       - key: OWNER_TELEGRAM_ID
         value: "8779376319"
       - key: DATABASE_PATH
-        value: /opt/render/project/src/bot_history.db
+        value: /tmp/bot_history.db
