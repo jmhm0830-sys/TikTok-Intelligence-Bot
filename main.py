@@ -134,6 +134,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/help - المساعدة\n"
         "/history - آخر عمليات البحث\n"
         "/about - حدود البيانات والخصوصية\n"
+        "/account - خطوات فحص حالة حسابك من داخل TikTok\n"
         "/diagnose - فحص اتصال البوت وWebhook"
     )
 
@@ -143,8 +144,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     await update.message.reply_text(
         "طريقة الاستخدام: أرسل رابط الملف الشخصي أو @username.\n"
-        "ملاحظة: إحصائيات المتابعين والإعجابات ومشاهدات الفيديو ليست متاحة "
-        "للاستخراج العام المضمون عبر واجهة تيك توك الرسمية المفتوحة."
+        "الأوامر: /start /history /about /account /diagnose.\\n"
+        "لا توجد واجهة عامة موثوقة تكشف البلاغات أو المخالفات الداخلية لحسابات الآخرين. لا يعرض البوت أرقاماً مخمّنة."
     )
 
 
@@ -158,6 +159,20 @@ async def about(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "• يمكن لصاحب الحساب مراجعة حالة الحساب والتنبيهات من داخل TikTok / Account Status.\n"
         "• لن نستخدم تجاوز تسجيل الدخول أو جمع بيانات خاصة أو وسائل تخالف شروط المنصة.\n"
         "• يمكن إضافة تكامل رسمي معتمد لاحقاً إذا توفرت صلاحيات API المناسبة."
+    )
+
+
+async def account_status(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not await owner_guard(update):
+        return
+    await update.effective_message.reply_text(
+        "فحص حالة حساب TikTok من الحساب نفسه:\\n\\n"
+        "1) افتح تطبيق TikTok وسجّل الدخول إلى الحساب المطلوب.\\n"
+        "2) الملف الشخصي ← ☰ ← Settings and privacy.\\n"
+        "3) افتح Account status لمراجعة حالة الحساب والتنبيهات الظاهرة لك.\\n"
+        "4) راجع Inbox ← System notifications ← Account updates لأي إشعارات مخالفة.\\n\\n"
+        "مهم: هذه المعلومات لا تظهر لبوت خارجي عن حساب شخص آخر. لا يمكن معرفة العدد الحقيقي للبلاغات أو أسماء المبلّغين.\\n"
+        "إذا أردت مساعدتي في فهم النتيجة، أرسل لقطة شاشة بعد إخفاء البريد ورقم الهاتف وأي بيانات خاصة."
     )
 
 
@@ -214,6 +229,7 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("about", about))
+    app.add_handler(CommandHandler("account", account_status))
     app.add_handler(CommandHandler("history", history))
     app.add_handler(CommandHandler("diagnose", diagnose))
     # A later handler group logs every update after command/message handlers run.
