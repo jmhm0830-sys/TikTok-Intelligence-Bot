@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
+from telegram.ext import Application, CommandHandler, MessageHandler, TypeHandler, ContextTypes, filters
 
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 OWNER_ID = int(os.getenv("OWNER_TELEGRAM_ID", "8779376319"))
@@ -73,6 +73,54 @@ def save_search(query: str):
         conn.commit()
 
 
+async def log_incoming_update(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    # Log delivery without storing message text, usernames, or bot credentials.
+    user = update.effective_user
+    message = update.effective_message
+    log.info(
+        "Telegram update received: update_id=%s user_id=%s message_id=%s type=%s",
+        update.update_id,
+        user.id if user else None,
+        message.message_id if message else None,
+        "command" if message and message.text and message.text.startswith("/") else
+        "text" if message and message.text else "other",
+    )
+
+
+async def diagnose(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not await owner_guard(update):
+        return
+    try:
+        info = await context.bot.get_webhook_info()
+        webhook_host = urlparse(info.url).hostname if info.url else "غير مضبوط"
+        lines = [
+            "فحص اتصال البوت:",
+            f"• Telegram API: متصل (تم تنفيذ الأمر بنجاح)",
+            f"• عنوان الخدمة: {webhook_host or 'غير مضبوط'}",
+            f"• تحديثات معلّقة: {info.pending_update_count}",
+            f"• الاتصالات القصوى: {info.max_connections or 'غير محدد'}",
+        ]
+        if info.last_error_message:
+            lines.append(f"• آخر خطأ من Telegram: {info.last_error_message}")
+            if info.last_error_date:
+                lines.append(
+                    "• وقت آخر خطأ: "
+                    + info.last_error_date.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                )
+        else:
+            lines.append("• آخر خطأ توصيل: لا يوجد خطأ مسجل حالياً")
+        lines.append(
+            "\nإذا كان الفحص ناجحاً وما زال /start لا يرد، راجع سجلات Render "
+            "وابحث عن السطر: Telegram update received."
+        )
+        await update.effective_message.reply_text("\n".join(lines))
+    except Exception:
+        log.exception("Webhook diagnostic failed")
+        await update.effective_message.reply_text(
+            "تعذر إكمال فحص Webhook. افتح سجلات Render وابحث عن Webhook diagnostic failed."
+        )
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not await owner_guard(update):
         return
@@ -83,7 +131,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "الأوامر:\n"
         "/help - المساعدة\n"
         "/history - آخر عمليات البحث\n"
-        "/about - حدود البيانات والخصوصية"
+        "/about - حدود البيانات والخصوصية\n"
+        "/diagnose - فحص اتصال البوت وWebhook"
     )
 
 
@@ -164,12 +213,15 @@ def main():
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("about", about))
     app.add_handler(CommandHandler("history", history))
+    app.add_handler(CommandHandler("diagnose", diagnose))
+    # A later handler group logs every update after command/message handlers run.
+    app.add_handler(TypeHandler(Update, log_incoming_update), group=1)
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     app.add_error_handler(error_handler)
 
     webhook_path = BOT_TOKEN
     webhook_url = f"{PUBLIC_URL}/{webhook_path}"
-    log.info("Starting owner-only Telegram bot webhook at %s", PUBLIC_URL)
+    log.info("Starting owner-only Telegram bot webhook; public host=%s", urlparse(PUBLIC_URL).hostname)
     # Python 3.14 no longer creates the main-thread event loop implicitly.
     asyncio.set_event_loop(asyncio.new_event_loop())
     app.run_webhook(
