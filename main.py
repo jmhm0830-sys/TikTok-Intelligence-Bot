@@ -10,7 +10,9 @@ from telegram.ext import Application, CommandHandler, MessageHandler, ContextTyp
 
 BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 OWNER_ID = int(os.getenv("OWNER_TELEGRAM_ID", "8779376319"))
-DB_PATH = os.getenv("DATABASE_PATH", "bot_history.db")
+DB_PATH = os.getenv("DATABASE_PATH", "/tmp/bot_history.db")
+PORT = int(os.getenv("PORT", "10000"))
+PUBLIC_URL = os.getenv("RENDER_EXTERNAL_URL", "").rstrip("/")
 
 logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -153,6 +155,8 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE):
 def main():
     if not BOT_TOKEN:
         raise RuntimeError("Missing TELEGRAM_BOT_TOKEN environment variable")
+    if not PUBLIC_URL:
+        raise RuntimeError("Missing RENDER_EXTERNAL_URL environment variable")
     init_db()
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
@@ -161,8 +165,18 @@ def main():
     app.add_handler(CommandHandler("history", history))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     app.add_error_handler(error_handler)
-    log.info("Starting owner-only Telegram bot")
-    app.run_polling(drop_pending_updates=True)
+
+    webhook_path = BOT_TOKEN
+    webhook_url = f"{PUBLIC_URL}/{webhook_path}"
+    log.info("Starting owner-only Telegram bot webhook at %s", PUBLIC_URL)
+    app.run_webhook(
+        listen="0.0.0.0",
+        port=PORT,
+        url_path=webhook_path,
+        webhook_url=webhook_url,
+        drop_pending_updates=True,
+        bootstrap_retries=-1,
+    )
 
 
 if __name__ == "__main__":
