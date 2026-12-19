@@ -200,7 +200,7 @@ async def history(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def extract_public_profile(html: str, username: str):
     import json
     scripts = re.findall(
-        r'<script[^>]*id=["\\'](?:SIGI_STATE|__UNIVERSAL_DATA_FOR_REHYDRATION__)["\\'][^>]*>(.*?)</script>',
+        r"""<script[^>]*id=["'](?:SIGI_STATE|__UNIVERSAL_DATA_FOR_REHYDRATION__)["'][^>]*>(.*?)</script>""",
         html, flags=re.I | re.S
     )
     roots = []
@@ -290,7 +290,7 @@ async def fetch_public_profile(profile_url: str):
         if not isinstance(data, dict):
             return None, "أعاد TikTok استجابة غير مفهومة."
         embed_html = data.get("html", "") or ""
-        match = re.search(r'data-unique-id=["\\']([^"\\']+)["\\']', embed_html)
+        match = re.search(r"""data-unique-id=["']([^"']+)["']""", embed_html)
         return {
             "username": match.group(1) if match else username,
             "title": unescape(str(data.get("title", ""))).strip(),
