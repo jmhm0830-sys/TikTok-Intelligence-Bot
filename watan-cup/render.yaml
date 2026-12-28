@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: watan-cup
+    runtime: node
+    plan: starter
+    rootDir: watan-cup
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/status
+    envVars:
+      - key: ADMIN_KEY
+        sync: false
+      - key: SUBSCRIPTION_FILE
+        value: /var/data/subscriptions.json
+    disk:
+      name: subscriptions
+      mountPath: /var/data
+      sizeGB: 1
