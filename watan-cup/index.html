@@ -1,0 +1,3253 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🏆 WATAN CUP – بطولة الأندية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-black: #050508;
+      --bg-panel: rgba(14, 15, 21, 0.92);
+      --bg-card: rgba(20, 22, 30, 0.95);
+      --gold-1: #fcf6ba;
+      --gold-2: #d4af37;
+      --gold-3: #aa771c;
+      --gold-border: rgba(212, 175, 55, 0.38);
+      --gold-glow: rgba(212, 175, 55, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --info: #38bdf8;
+      --ui-zoom: 1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Cairo', Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.14) 0%, transparent 55%),
+        radial-gradient(circle at 50% 100%, rgba(170, 119, 28, 0.1) 0%, transparent 50%),
+        var(--bg-black);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body.stream-clean .admin-only { display: none !important; }
+    body.obs-transparent { background: transparent !important; }
+
+    /* OBS 16:9 Landscape Broadcast Frame */
+    body.obs-16-9 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    body.obs-16-9 .app-shell {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      max-width: none;
+      min-height: 0;
+      aspect-ratio: 16 / 9;
+      padding: 8px 12px;
+      overflow: hidden;
+      justify-content: space-between;
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 14px;
+      background: rgba(5, 5, 8, 0.55);
+    }
+    body.obs-transparent.obs-16-9 .app-shell {
+      background: transparent;
+      border-color: transparent;
+    }
+    body.obs-16-9 .view-section {
+      overflow-y: auto;
+      gap: 8px;
+    }
+
+    .pitch-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(212, 175, 55, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 175, 55, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: -2;
+    }
+    body.obs-transparent .pitch-bg { display: none; }
+
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 95;
+    }
+
+    .gold-text {
+      background: linear-gradient(135deg, #bf953f, #fcf6ba, #d4af37, #aa771c);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 900;
+    }
+
+    /* App Shell with UI Zoom */
+    .app-shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+      zoom: var(--ui-zoom);
+    }
+
+    /* Top Navbar */
+    .navbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.6), inset 0 1px 0 rgba(252,246,186,0.12);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-cup {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d4af37, #7a5410);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      box-shadow: 0 0 16px var(--gold-glow);
+    }
+
+    .brand-title { font-size: 1.1rem; font-weight: 900; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: -2px; display: flex; align-items: center; gap: 8px; }
+
+    .autosave-dot {
+      color: #86efac;
+      font-size: 0.7rem;
+      font-weight: 800;
+    }
+
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    .tab-btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .tab-btn:hover { color: #fff; border-color: var(--gold-border); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(212,175,55,0.28), rgba(170,119,28,0.18));
+      border-color: var(--gold-2);
+      color: var(--gold-1);
+      box-shadow: 0 0 15px rgba(212, 175, 55, 0.2);
+    }
+
+    .nav-actions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+
+    /* Buttons & Inputs */
+    .btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.81rem;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: #171923;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.12s, box-shadow 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); background: #222634; }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37, #9b6f17);
+      border-color: #fcf6ba;
+      color: #09090b;
+    }
+    .btn-gold:hover { background: linear-gradient(135deg, #e5c14a, #b3821f); }
+    .btn-green { background: linear-gradient(135deg, #16a34a, #15803d); border-color: #4ade80; }
+    .btn-red { background: linear-gradient(135deg, #dc2626, #991b1b); border-color: #f87171; }
+    .btn-blue { background: linear-gradient(135deg, #0284c7, #1d4ed8); border-color: #60a5fa; }
+    .btn-purple { background: linear-gradient(135deg, #7c3aed, #5b21b6); border-color: #c084fc; }
+    .btn-sm { padding: 4px 8px; font-size: 0.75rem; border-radius: 8px; }
+
+    .input, select {
+      font-family: inherit;
+      background: #0b0c12;
+      border: 1px solid var(--gold-border);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      outline: none;
+    }
+    .input:focus, select:focus {
+      border-color: var(--gold-1);
+      box-shadow: 0 0 10px var(--gold-glow);
+    }
+    select.dup-error {
+      border-color: var(--danger) !important;
+      background: rgba(239, 68, 68, 0.14) !important;
+    }
+
+    /* Views */
+    .view-section { display: none; flex-direction: column; gap: 10px; flex: 1; }
+    .view-section.active { display: flex; }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+    }
+
+    /* ================= MATCH ARENA ================= */
+    .match-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+    }
+
+    .stage-pill {
+      background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(212,175,55,0.06));
+      border: 1px solid var(--gold-2);
+      color: var(--gold-1);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.88rem;
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #090a0f;
+      border: 1px solid var(--gold-border);
+      padding: 4px 12px;
+      border-radius: 12px;
+    }
+    .timer-digits {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--gold-1);
+      font-variant-numeric: tabular-nums;
+      min-width: 68px;
+      text-align: center;
+    }
+    .timer-digits.urgent { color: #f87171; animation: pulse 0.6s infinite alternate; }
+    @keyframes pulse { from { opacity: 1; } to { opacity: 0.45; } }
+
+    /* Arena 3-Column Landscape Stage */
+    .arena-stage {
+      display: grid;
+      grid-template-columns: 1fr 290px 1fr;
+      gap: 12px;
+      align-items: stretch;
+      position: relative;
+    }
+
+    @media (max-width: 980px) {
+      .arena-stage { grid-template-columns: 1fr 230px 1fr; gap: 8px; }
+    }
+    @media (max-width: 720px) {
+      .arena-stage { grid-template-columns: 1fr; }
+    }
+
+    .club-arena-card {
+      background: linear-gradient(160deg, rgba(22, 24, 34, 0.96), rgba(9, 10, 14, 0.98));
+      border: 2px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      position: relative;
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+    }
+
+    .club-arena-card.leading {
+      border-color: var(--gold-2);
+      box-shadow: 0 0 30px rgba(212, 175, 55, 0.28), inset 0 0 28px rgba(212, 175, 55, 0.08);
+    }
+
+    .club-arena-card.goal-flash {
+      animation: goalPulse 0.55s ease;
+    }
+    @keyframes goalPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(252,246,186,0); }
+      40% { transform: scale(1.025); box-shadow: 0 0 45px rgba(252,246,186,0.75); }
+      100% { transform: scale(1); }
+    }
+
+    .leading-tag {
+      position: absolute;
+      top: -11px;
+      background: linear-gradient(135deg, #fcf6ba, #d4af37);
+      color: #050508;
+      font-weight: 900;
+      font-size: 0.74rem;
+      padding: 2px 12px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.45);
+      display: none;
+    }
+    .club-arena-card.leading .leading-tag { display: block; }
+
+    .club-visuals {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .crest-box {
+      width: 78px;
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      border-radius: 16px;
+      padding: 5px;
+      overflow: hidden;
+    }
+    .crest-box img, .crest-box svg { width: 100%; height: 100%; object-fit: contain; }
+
+    .kit-box {
+      width: 70px;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.65));
+    }
+    .kit-box svg { width: 100%; height: 100%; }
+
+    .club-title-row { text-align: center; }
+    .club-name-big { font-size: 1.25rem; font-weight: 900; color: #fff; }
+    .club-country-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.06);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .flag-mini {
+      width: 22px;
+      height: 15px;
+      border-radius: 3px;
+      overflow: hidden;
+      display: inline-flex;
+      border: 1px solid rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+    .flag-mini svg, .flag-mini img { width: 100%; height: 100%; object-fit: cover; }
+
+    .score-display {
+      font-size: 3rem;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--gold-1);
+      text-shadow: 0 0 24px rgba(212, 175, 55, 0.45);
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .pen-badge {
+      font-size: 0.82rem;
+      color: #86efac;
+      font-weight: 800;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+    .pen-badge.hidden { display: none; }
+
+    .quick-score-btns { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+
+    /* Gift Groups Dock per Team */
+    .gifts-dock {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      border-radius: 12px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .gift-group-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .gift-gtab {
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .gift-gtab.active {
+      background: rgba(212,175,55,0.22);
+      border-color: var(--gold-2);
+      color: var(--gold-1);
+    }
+    .gift-btns-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      justify-content: center;
+    }
+    .gift-chip-btn {
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(212,175,55,0.3);
+      background: linear-gradient(135deg, rgba(25,27,38,0.95), rgba(12,13,18,0.95));
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+    .gift-chip-btn:hover { transform: translateY(-1px); border-color: var(--gold-1); }
+    .gift-chip-btn:active { transform: scale(0.95); }
+
+    .supporters-mini {
+      width: 100%;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 6px 9px;
+      min-height: 68px;
+    }
+    .supporters-mini-title { font-size: 0.74rem; color: var(--gold-2); font-weight: 800; margin-bottom: 3px; }
+    .sup-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      padding: 2px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.06);
+      gap: 6px;
+    }
+    .sup-row:last-child { border-bottom: none; }
+    .sup-avatar-sm {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--gold-2);
+      flex-shrink: 0;
+    }
+
+    /* Center VS & Leading Spotlight */
+    .center-arena-col {
+      background: linear-gradient(180deg, rgba(25, 22, 14, 0.95), rgba(10, 11, 16, 0.98));
+      border: 1px solid var(--gold-border);
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .vs-badge {
+      font-size: 1.35rem;
+      font-weight: 900;
+      padding: 3px 16px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d4af37, #8a6213);
+      color: #050508;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+    }
+
+    .spotlight-box {
+      width: 100%;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid var(--gold-border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .spotlight-label { font-size: 0.78rem; font-weight: 800; color: var(--gold-1); }
+    .spotlight-visuals { display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .spotlight-crest { width: 50px; height: 50px; }
+    .spotlight-crest img, .spotlight-crest svg { width: 100%; height: 100%; object-fit: contain; }
+    .spotlight-kit { width: 50px; height: 56px; }
+    .spotlight-kit svg { width: 100%; height: 100%; }
+    .spotlight-flag { width: 36px; height: 24px; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.25); }
+    .spotlight-flag svg, .spotlight-flag img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Live Incoming Support Alert Card */
+    .live-support-toast {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(15,17,24,0.95));
+      border: 1px solid var(--gold-1);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: right;
+      min-height: 54px;
+      box-shadow: 0 0 18px rgba(212,175,55,0.25);
+      transition: transform 0.25s, opacity 0.25s;
+    }
+    .live-support-toast.pop {
+      animation: toastPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes toastPop {
+      0% { transform: scale(0.86); box-shadow: 0 0 0 rgba(252,246,186,0); }
+      50% { transform: scale(1.06); box-shadow: 0 0 28px rgba(252,246,186,0.75); }
+      100% { transform: scale(1); }
+    }
+    .toast-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-1);
+      object-fit: cover;
+      background: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: var(--gold-1);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .toast-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Tug of War Bar */
+    .tug-wrap { width: 100%; }
+    .tug-labels { display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 800; margin-bottom: 3px; }
+    .tug-track {
+      height: 12px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--gold-border);
+    }
+    .tug-a { height: 100%; background: linear-gradient(90deg, #b45309, #f59e0b); transition: width 0.35s ease; }
+    .tug-b { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); transition: width 0.35s ease; }
+
+    /* Control Strip */
+    .control-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+    }
+    .supporter-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; }
+
+    /* ================= EVENT / QUALIFICATION BANNER ================= */
+    .qualify-banner {
+      position: fixed;
+      top: 16%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: linear-gradient(135deg, #11131b, #1d180a);
+      border: 2px solid var(--gold-1);
+      border-radius: 20px;
+      padding: 18px 30px;
+      z-index: 88;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 0 60px rgba(212, 175, 55, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .qualify-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* ================= BRACKET VIEW ================= */
+    .bracket-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .bracket-scroll { overflow-x: auto; padding-bottom: 10px; }
+
+    .bracket-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(175px, 1fr));
+      gap: 10px;
+      min-width: 1240px;
+      align-items: center;
+    }
+
+    .bracket-col { display: flex; flex-direction: column; justify-content: space-around; gap: 12px; height: 100%; }
+    .bracket-col-title {
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 900;
+      color: var(--gold-1);
+      padding: 5px;
+      border-bottom: 1px solid var(--gold-border);
+      margin-bottom: 4px;
+    }
+
+    .b-match {
+      background: var(--bg-card);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 7px 9px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+    }
+    .b-match:hover { transform: translateY(-2px); border-color: var(--gold-2); box-shadow: 0 4px 16px rgba(212, 175, 55, 0.22); }
+    .b-match.active-match { border-color: var(--gold-1); box-shadow: 0 0 18px rgba(212, 175, 55, 0.35); }
+    .b-match.finished-match { border-color: rgba(34, 197, 94, 0.45); }
+
+    .b-team {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 4px 5px;
+      border-radius: 6px;
+      font-size: 0.79rem;
+      font-weight: 800;
+    }
+    .b-team + .b-team { border-top: 1px solid rgba(255,255,255,0.06); margin-top: 2px; }
+    .b-team.winner { background: rgba(212, 175, 55, 0.16); color: var(--gold-1); }
+
+    .b-team-info { display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .b-mini-crest { width: 20px; height: 20px; flex-shrink: 0; }
+    .b-mini-crest img, .b-mini-crest svg { width: 100%; height: 100%; object-fit: contain; }
+    .b-mini-flag { width: 16px; height: 11px; border-radius: 2px; overflow: hidden; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.2); }
+    .b-mini-flag svg, .b-mini-flag img { width: 100%; height: 100%; object-fit: cover; }
+    .b-score { font-weight: 900; color: var(--gold-2); min-width: 24px; text-align: left; font-size: 0.8rem; }
+
+    .final-center-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: radial-gradient(circle, rgba(212,175,55,0.16), rgba(14,15,21,0.95));
+      border: 2px solid var(--gold-2);
+      border-radius: 18px;
+      padding: 12px 9px;
+    }
+
+    /* ================= CLUBS MANAGER ================= */
+    .clubs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+    .club-card-item {
+      background: var(--bg-card);
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .club-card-top { display: flex; align-items: center; gap: 10px; }
+
+    /* ================= HISTORY & TOP SUPPORTERS ================= */
+    .history-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; }
+    @media (max-width: 900px) { .history-grid { grid-template-columns: 1fr; } }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 9px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    th { color: var(--gold-1); font-weight: 900; background: rgba(212,175,55,0.08); }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 5, 8, 0.86);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 85;
+      padding: 14px;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-box {
+      background: #0f1118;
+      border: 2px solid var(--gold-2);
+      border-radius: 22px;
+      padding: 20px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 0 50px rgba(212, 175, 55, 0.25);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 550px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: 0.8rem; color: var(--gold-1); font-weight: 800; }
+
+    .floating-stream-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      z-index: 98;
+      display: none;
+      gap: 6px;
+      background: rgba(14,15,21,0.88);
+      border: 1px solid var(--gold-border);
+      padding: 6px 10px;
+      border-radius: 12px;
+    }
+    body.stream-clean .floating-stream-bar { display: flex; }
+
+    .tiktok-pill {
+      font-size: 0.76rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: var(--text-muted);
+    }
+    .tiktok-pill.connected {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: #4ade80;
+      color: #86efac;
+    }
+
+    .champion-ceremony {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .trophy-anim {
+      font-size: 5rem;
+      filter: drop-shadow(0 0 28px rgba(252, 246, 186, 0.75));
+      animation: bounceTrophy 1.6s ease-in-out infinite;
+    }
+    @keyframes bounceTrophy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.06); }
+    }
+
+    /* Penalty Shootout UI */
+    .pen-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #171923;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-border);
+    }
+    .pen-dots { display: flex; gap: 6px; }
+    .pen-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+    }
+    .pen-dot.hit { background: #16a34a; border-color: #4ade80; }
+    .pen-dot.miss { background: #dc2626; border-color: #f87171; }
+  </style>
+</head>
+<body><div id="subgate" style="position:fixed;inset:0;z-index:99999;background:#101521;color:white;display:grid;place-items:center;font-family:sans-serif"><div style="width:min(90%,420px);text-align:center"><h2>🏆 WATAN CUP</h2><p>اشتراك شهري 10 دولار · تجربة مجانية ساعة واحدة</p><input id="subid" placeholder="اسم الحساب بالإنجليزية" style="padding:12px;width:90%"><p><input id="subemail" type="email" placeholder="البريد الإلكتروني" style="padding:12px;width:90%"></p><p><input id="subpass" type="password" placeholder="كلمة المرور" style="padding:12px;width:90%"></p><button onclick="auth(false)">إنشاء حساب وتجربة ساعة</button> <button onclick="auth(true)">دخول</button><p><input id="subtiktok" placeholder="اسم حساب TikTok للبث" style="padding:12px;width:90%"></p><p><input id="subcode" placeholder="رمز التحقق"></p><button onclick="verifyEmail()">تأكيد البريد وبدء التجربة</button><p id="submsg"></p><details><summary>لوحة المالك</summary><input id="adminkey" type="password" placeholder="مفتاح المالك"><button onclick="adminList()">عرض الحسابات</button><div id="adminlist"></div></details></div></div><script>
+let subToken=sessionStorage.getItem('wc_token')||'';let subActive=false;let subTikTok='';document.getElementById('subtiktok').value=localStorage.getItem('wc_tiktok')||'';
+async function api(url,data,key){let r=await fetch(url,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(subToken?{Authorization:'Bearer '+subToken}:{}),...(key?{'x-admin-key':key}:{})},body:data?JSON.stringify(data):undefined});let j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function auth(login){let device=localStorage.getItem('wc_device');if(!device){device=crypto.randomUUID();localStorage.setItem('wc_device',device)}try{if(!/^[a-z0-9._]{2,24}$/i.test(subtiktok.value.trim().replace(/^@/,'')))throw Error('أدخل اسم حساب TikTok صحيح');subTikTok=subtiktok.value.trim().replace(/^@/,'');localStorage.setItem('wc_tiktok',subTikTok);let j=await api('/api/auth',{id:subid.value,password:subpass.value,device,login,email:subemail.value});if(j.pending){submsg.textContent='أرسلنا رمز التحقق إلى بريدك';return}subToken=j.token;sessionStorage.setItem('wc_token',subToken);await checkSub()}catch(e){submsg.textContent=e.message}}
+async function verifyEmail(){try{let j=await api('/api/verify',{id:subid.value,code:subcode.value});subToken=j.token;sessionStorage.setItem('wc_token',subToken);await checkSub()}catch(e){submsg.textContent=e.message}} async function checkSub(){try{let j=await api('/api/status');subActive=j.active;subgate.style.display=j.active?'none':'grid';submsg.textContent=j.id?'انتهى الاشتراك أو تم إيقافه. راجع المالك.':'سجل الدخول أو أنشئ حساباً';if(j.active){subTikTok=subTikTok||localStorage.getItem('wc_tiktok')||'';if(!subTikTok){subgate.style.display='grid';submsg.textContent='أدخل حساب TikTok ثم اضغط دخول';return}let f=document.getElementById('cfg-ws-url');if(f&&!f.value)f.value=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/live';if(!window.subWS||window.subWS.readyState>1){window.subWS=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live?token='+encodeURIComponent(subToken)+'&username='+encodeURIComponent(subTikTok));window.subWS.onmessage=e=>{if(!subActive)return;const d=JSON.parse(e.data);if(d.type==='bridge-status'){const p=document.getElementById('tiktok-status-pill');if(p)p.textContent=d.connected?'🟢 TikTok LIVE متصل':(d.message||'📡 TikTok غير متصل');return}handleExternalTikTokEvent(d)}}}else if(window.subWS)window.subWS.close()}catch{ subActive=false;subgate.style.display='grid';submsg.textContent='تعذر التحقق من الخادم'}}
+async function adminList(){try{let key=adminkey.value;let users=await api('/api/admin',null,key);adminlist.replaceChildren();for(let u of users){let row=document.createElement('div');row.textContent=u.id+' — '+(u.active?'نشط':'متوقف')+' — '+new Date(u.until).toLocaleString();for(let [a,t] of [['renew','تجديد 30 يوم'],['days','إضافة أيام'],['stop','إنهاء الاشتراك'],['block','حظر'],['enable','رفع الحظر']]){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{let days=a==='days'?Number(prompt('عدد الأيام')):undefined;await api('/api/admin/action',{id:u.id,action:a,days},key);adminList();checkSub()}catch(e){alert(e.message)}};row.appendChild(b)}adminlist.appendChild(row)}}catch(e){alert(e.message)}}
+checkSub();setInterval(checkSub,5000);
+</script>
+  <div class="pitch-bg"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Qualification / Match End Floating Banner -->
+  <div class="qualify-banner" id="qualify-banner">
+    <div id="qualify-banner-crest" class="crest-box" style="width:68px;height:68px;"></div>
+    <div>
+      <div id="qualify-banner-title" class="gold-text" style="font-size:1.35rem;">تأهل رسمي!</div>
+      <div id="qualify-banner-sub" style="font-size:0.95rem; color:#fff; font-weight:800;"></div>
+    </div>
+  </div>
+
+  <!-- Floating Bar in Clean Broadcast Mode -->
+  <div class="floating-stream-bar">
+    <button class="btn btn-sm btn-gold" onclick="toggleStreamClean()">🛠️ إظهار التحكم</button>
+    <button class="btn btn-sm" onclick="toggleOBS169()">📺 16:9</button>
+    <button class="btn btn-sm" onclick="changeZoom(-0.05)">🔍-</button>
+    <button class="btn btn-sm" onclick="changeZoom(0.05)">🔍+</button>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="navbar admin-only">
+      <div class="brand">
+        <div class="brand-cup">🏆</div>
+        <div>
+          <div class="brand-title gold-text">WATAN CUP – بطولة الأندية</div>
+          <div class="brand-sub">
+            <span id="tournament-header-sub">النسخة #1 | نظام خروج المغلوب (16 نادياً)</span>
+            <span class="autosave-dot" id="autosave-indicator">● محفوظ تلقائياً</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-tab="arena" onclick="switchTab('arena')">⚔️ شاشة المباراة</button>
+        <button class="tab-btn" data-tab="bracket" onclick="switchTab('bracket')">🏆 شجرة البطولة</button>
+        <button class="tab-btn" data-tab="clubs" onclick="switchTab('clubs')">🛡️ الأندية (<span id="clubs-count-badge">16</span>)</button>
+        <button class="tab-btn" data-tab="history" onclick="switchTab('history')">📜 السجل والداعمون</button>
+      </nav>
+
+      <div class="nav-actions">
+        <span id="tiktok-status-pill" class="tiktok-pill">📡 TikTok: وضع يدوي</span>
+        <button class="btn btn-sm btn-purple" onclick="openGiftsModal()">🎁 الهدايا</button>
+        <button class="btn btn-sm" onclick="openTikTokModal()">⚙️ إعدادات & TikTok</button>
+        <button class="btn btn-sm" onclick="changeZoom(-0.05)" title="تصغير الواجهة">🔍-</button>
+        <span id="zoom-label" style="font-size:0.75rem; font-weight:800; color:var(--gold-1);">100%</span>
+        <button class="btn btn-sm" onclick="changeZoom(0.05)" title="تكبير الواجهة">🔍+</button>
+        <button class="btn btn-sm" onclick="toggleSound()" id="sound-btn">🔊</button>
+        <button class="btn btn-sm" id="obs169-btn" onclick="toggleOBS169()" title="تناسب شاشة البث 16:9">📺 16:9</button>
+        <button class="btn btn-sm" onclick="toggleOBSTransparent()" title="خلفية شفافة OBS">👁️ OBS</button>
+        <button class="btn btn-sm btn-gold" onclick="toggleStreamClean()" title="إخفاء أزرار التحكم للبث">🎥 وضع البث</button>
+      </div>
+    </header>
+
+    <!-- ================= TAB 1: MATCH ARENA ================= -->
+    <section id="tab-arena" class="view-section active">
+      <div class="panel match-topbar">
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm admin-only" onclick="stepMatch(-1)" title="المباراة السابقة">⏮️ السابقة</button>
+          <span class="stage-pill" id="arena-round-label">دور الـ 16 - مباراة 1</span>
+          <button class="btn btn-sm admin-only" onclick="stepMatch(1)" title="المباراة القادمة">القادمة ⏭️</button>
+          <button class="btn btn-sm btn-blue admin-only" onclick="jumpToActiveMatch()" title="الانتقال لأول مباراة جاهزة">🎯 الحالية</button>
+          <select id="match-selector" class="admin-only" onchange="selectMatch(parseInt(this.value, 10))"></select>
+        </div>
+
+        <div class="timer-box">
+          <button class="btn btn-sm btn-green admin-only" id="timer-toggle-btn" onclick="toggleTimer()">▶ ابدأ</button>
+          <div class="timer-digits" id="timer-display">03:00</div>
+          <button class="btn btn-sm admin-only" onclick="addTimerSeconds(30)">+30ث</button>
+          <button class="btn btn-sm admin-only" onclick="resetTimer()" title="تصفير المؤقت">🔄</button>
+        </div>
+
+        <div class="admin-only" style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-gold" onclick="finishCurrentMatch()">🏅 اعتماد الفائز</button>
+          <button class="btn btn-sm btn-blue" onclick="openEditMatchModal()">✏️ تعديل النتيجة</button>
+          <button class="btn btn-sm btn-red" onclick="resetCurrentMatchOnly()" title="إعادة ضبط المباراة الحالية فقط">♻️ تصفير المباراة</button>
+        </div>
+      </div>
+
+      <!-- Main 3-Column Stage -->
+      <div class="arena-stage">
+        <!-- Team A -->
+        <div class="club-arena-card" id="card-team-a">
+          <div class="leading-tag">🔥 المتقدم الآن</div>
+          <div class="club-visuals">
+            <div class="crest-box" id="crest-a"></div>
+            <div class="kit-box" id="kit-a"></div>
+          </div>
+          <div class="club-title-row">
+            <div class="club-name-big" id="name-a">النادي الأول</div>
+            <div class="club-country-pill">
+              <span class="flag-mini" id="flag-a"></span>
+              <span id="country-a">الدولة</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+            <div class="score-display" id="score-a" onclick="openEditMatchModal()" title="اضغط للتعديل">0</div>
+            <div class="pen-badge hidden" id="pen-badge-a"></div>
+          </div>
+
+          <div class="quick-score-btns admin-only">
+            <button class="btn btn-sm btn-gold" onclick="addScore('A', 1)">+1</button>
+            <button class="btn btn-sm btn-gold" onclick="addScore('A', 5)">+5</button>
+            <button class="btn btn-sm btn-gold" onclick="addScore('A', 20)">+20</button>
+            <button class="btn btn-sm btn-red" onclick="addScore('A', -1)">-1</button>
+          </div>
+
+          <div class="gifts-dock admin-only" id="gifts-dock-a"></div>
+
+          <div class="supporters-mini">
+            <div class="supporters-mini-title">🌟 أعلى داعمي النادي</div>
+            <div id="supporters-a"></div>
+          </div>
+        </div>
+
+        <!-- Center VS, Leading Spotlight & Live Support Toast -->
+        <div class="center-arena-col">
+          <div class="vs-badge">VS</div>
+
+          <div class="spotlight-box" id="leading-spotlight">
+            <div class="spotlight-label" id="spotlight-label">⚖️ تعادل مشتعل!</div>
+            <div class="spotlight-visuals" id="spotlight-visuals"></div>
+            <div style="font-size:0.84rem; font-weight:800; color:#fff;" id="spotlight-club-name">بانتظار هدف التقدم</div>
+          </div>
+
+          <div class="live-support-toast" id="live-support-toast">
+            <div class="toast-avatar" id="toast-avatar">🎁</div>
+            <div style="flex:1; overflow:hidden;">
+              <div id="toast-user" style="font-size:0.82rem; font-weight:900; color:var(--gold-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">بانتظار الدعم المباشر</div>
+              <div id="toast-gift" style="font-size:0.74rem; color:#fff;">أرسل دعماً أو هدية لناديك المفضل!</div>
+            </div>
+          </div>
+
+          <div class="tug-wrap">
+            <div class="tug-labels">
+              <span id="pct-a">50%</span>
+              <span style="color:var(--gold-2);">ميزان القوة</span>
+              <span id="pct-b">50%</span>
+            </div>
+            <div class="tug-track">
+              <div class="tug-a" id="tug-a" style="width:50%"></div>
+              <div class="tug-b" id="tug-b" style="width:50%"></div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:3px; width:100%;">
+            <div style="font-size:0.76rem; color:var(--text-muted);" id="match-status-text">حالة المباراة: جارية</div>
+            <div style="font-size:0.74rem; font-weight:800;" id="support-gate-badge">🟢 استقبال الدعم: مفتوح</div>
+          </div>
+        </div>
+
+        <!-- Team B -->
+        <div class="club-arena-card" id="card-team-b">
+          <div class="leading-tag">🔥 المتقدم الآن</div>
+          <div class="club-visuals">
+            <div class="crest-box" id="crest-b"></div>
+            <div class="kit-box" id="kit-b"></div>
+          </div>
+          <div class="club-title-row">
+            <div class="club-name-big" id="name-b">النادي الثاني</div>
+            <div class="club-country-pill">
+              <span class="flag-mini" id="flag-b"></span>
+              <span id="country-b">الدولة</span>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+            <div class="score-display" id="score-b" onclick="openEditMatchModal()" title="اضغط للتعديل">0</div>
+            <div class="pen-badge hidden" id="pen-badge-b"></div>
+          </div>
+
+          <div class="quick-score-btns admin-only">
+            <button class="btn btn-sm btn-blue" onclick="addScore('B', 1)">+1</button>
+            <button class="btn btn-sm btn-blue" onclick="addScore('B', 5)">+5</button>
+            <button class="btn btn-sm btn-blue" onclick="addScore('B', 20)">+20</button>
+            <button class="btn btn-sm btn-red" onclick="addScore('B', -1)">-1</button>
+          </div>
+
+          <div class="gifts-dock admin-only" id="gifts-dock-b"></div>
+
+          <div class="supporters-mini">
+            <div class="supporters-mini-title">🌟 أعلى داعمي النادي</div>
+            <div id="supporters-b"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Supporter Control Strip -->
+      <div class="panel control-strip admin-only">
+        <form class="supporter-form" onsubmit="handleAddSupporter(event)">
+          <span style="font-weight:900; color:var(--gold-1); font-size:0.84rem;">➕ دعم يدوي:</span>
+          <input type="text" id="sup-name-input" class="input" placeholder="اسم الداعم" required style="min-width:120px;" />
+          <input type="text" id="sup-gift-input" class="input" placeholder="اسم الهدية (اختياري)" style="width:130px;" />
+          <input type="number" id="sup-pts-input" class="input" placeholder="النقاط" value="10" min="1" required style="width:80px;" />
+          <select id="sup-team-select">
+            <option value="A" id="opt-sup-a">النادي الأول</option>
+            <option value="B" id="opt-sup-b">النادي الثاني</option>
+          </select>
+          <button type="submit" class="btn btn-gold">إضافة الدعم ⚡</button>
+        </form>
+
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-sm" onclick="simulateTikTokGift('A')">🎁 محاكاة TikTok (أ)</button>
+          <button class="btn btn-sm" onclick="simulateTikTokGift('B')">🎁 محاكاة TikTok (ب)</button>
+          <button class="btn btn-sm btn-purple" onclick="openMatchRankingsModal()">🏅 ترتيب داعمي المباراة</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: BRACKET ================= -->
+    <section id="tab-bracket" class="view-section">
+      <div class="panel bracket-toolbar">
+        <div>
+          <h2 class="gold-text" style="font-size:1.15rem;">🏆 مسار بطولة WATAN CUP (16 نادياً)</h2>
+          <p style="font-size:0.8rem; color:var(--text-muted);">تظهر شعارات الأندية وأعلامها والنتائج. اضغط على أي مباراة لفتحها أو تعديل نتيجتها مع تحديث المسار.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-gold" onclick="runRandomDraw()">🎲 قرعة عشوائية (16 نادياً)</button>
+          <button class="btn btn-blue" onclick="openManualBracketModal()">✋ اختيار يدوي (بدون تكرار)</button>
+          <button class="btn btn-green" onclick="startNewTournament()">✨ بطولة جديدة (حفظ السجلات)</button>
+        </div>
+      </div>
+
+      <div class="panel bracket-scroll">
+        <div class="bracket-grid" id="bracket-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: CLUBS MANAGER ================= -->
+    <section id="tab-clubs" class="view-section">
+      <div class="panel bracket-toolbar">
+        <div>
+          <h2 class="gold-text" style="font-size:1.15rem;">🛡️ إدارة الأندية والأطقم وسجلاتها</h2>
+          <p style="font-size:0.8rem; color:var(--text-muted);">أضف الأندية يدوياً، ارفع الشعار والعلم، وحدد ألوان الطقم، وتابع مشاركات وكؤوس كل نادٍ.</p>
+        </div>
+        <button class="btn btn-gold" onclick="openClubModal(null)">➕ إضافة نادٍ جديد</button>
+      </div>
+      <div class="clubs-grid" id="clubs-grid"></div>
+    </section>
+
+    <!-- ================= TAB 4: HISTORY, CLUB RECORDS & TOP SUPPORTERS ================= -->
+    <section id="tab-history" class="view-section">
+      <div class="history-grid">
+        <div class="panel">
+          <h3 class="gold-text" style="margin-bottom:10px;">🏆 سجل الأندية (المشاركات، الكؤوس، الوصافة)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>النادي</th>
+                  <th>المشاركات</th>
+                  <th>الكؤوس</th>
+                  <th>الوصافة</th>
+                </tr>
+              </thead>
+              <tbody id="trophies-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="panel">
+            <h3 class="gold-text" style="margin-bottom:10px;">🌟 ترتيب أعلى داعمي البطولة الحالية</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>المركز</th>
+                    <th>الداعم</th>
+                    <th>مجموع النقاط</th>
+                  </tr>
+                </thead>
+                <tbody id="tournament-supporters-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 class="gold-text" style="margin-bottom:10px;">📜 سجل البطولات السابقة</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>البطولة</th>
+                    <th>البطل</th>
+                    <th>الوصيف</th>
+                    <th>النهائي</th>
+                    <th>أعلى داعم (MVP)</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div class="modal-backdrop hidden" id="club-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="gold-text" id="club-modal-title">إضافة نادٍ جديد</h3>
+        <button class="btn btn-sm" onclick="closeModal('club-modal')">✖</button>
+      </div>
+      <form onsubmit="saveClubForm(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="edit-club-id" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label>اسم النادي</label>
+            <input type="text" id="club-name-input" class="input" required placeholder="مثال: شباب الخليل" oninput="updateClubPreview()" />
+          </div>
+          <div class="form-field">
+            <label>اسم الدولة</label>
+            <input type="text" id="club-country-input" class="input" required placeholder="مثال: فلسطين" oninput="updateClubPreview()" />
+          </div>
+          <div class="form-field">
+            <label>اختيار علم جاهز</label>
+            <select id="club-flag-select"></select>
+          </div>
+          <div class="form-field">
+            <label>أو رفع علم مخصص (اختياري)</label>
+            <input type="file" id="club-flag-file" class="input" accept="image/*" onchange="handleImageUpload(this, 'flag')" />
+          </div>
+          <div class="form-field">
+            <label>رفع شعار النادي (صورة)</label>
+            <input type="file" id="club-logo-file" class="input" accept="image/*" onchange="handleImageUpload(this, 'logo')" />
+          </div>
+          <div class="form-field">
+            <label>نمط الطقم</label>
+            <select id="club-kit-style" onchange="updateClubPreview()">
+              <option value="stripes">مخطط عمودي</option>
+              <option value="solid">سادة مع ياقة</option>
+              <option value="sash">وشاح مائل</option>
+              <option value="shoulders">أكتاف ملونة</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label>لون الطقم الأساسي</label>
+            <input type="color" id="club-color-1" value="#d4af37" onchange="updateClubPreview()" style="height:38px; width:100%; border-radius:8px; border:none; cursor:pointer;" />
+          </div>
+          <div class="form-field">
+            <label>لون الطقم الثانوي</label>
+            <input type="color" id="club-color-2" value="#111827" onchange="updateClubPreview()" style="height:38px; width:100%; border-radius:8px; border:none; cursor:pointer;" />
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:center; gap:18px; background:#08090d; padding:12px; border-radius:14px; border:1px solid var(--gold-border);">
+          <div class="crest-box" id="preview-club-crest" style="width:64px; height:64px;"></div>
+          <div class="kit-box" id="preview-club-kit" style="width:64px; height:70px;"></div>
+          <div class="flag-mini" id="preview-club-flag" style="width:48px; height:32px;"></div>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="btn" onclick="clearUploadedImages()">مسح الصور المرفوعة</button>
+          <button type="submit" class="btn btn-gold">💾 حفظ النادي</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="manual-bracket-modal">
+    <div class="modal-box" style="max-width:780px;">
+      <div class="modal-header">
+        <h3 class="gold-text">✋ اختيار أندية دور الـ 16 يدوياً (16 نادياً بدون تكرار)</h3>
+        <button class="btn btn-sm" onclick="closeModal('manual-bracket-modal')">✖</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <p id="manual-dup-warning" style="font-size:0.82rem; color:var(--text-muted);">اختر 16 نادياً مختلفاً. سيمنع النظام تكرار أي نادٍ.</p>
+        <button class="btn btn-sm btn-blue" onclick="autoFillUniqueManual()">✨ تعبئة فريدة تلقائية</button>
+      </div>
+      <div id="manual-slots-container" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button class="btn" onclick="closeModal('manual-bracket-modal')">إلغاء</button>
+        <button class="btn btn-gold" id="apply-manual-btn" onclick="applyManualBracket()">✅ اعتماد التوزيع</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="penalty-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="gold-text">🥅 ركلات الترجيح لحسم التعادل!</h3>
+        <button class="btn btn-sm" onclick="closeModal('penalty-modal')">✖</button>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">انتهت المباراة بالتعادل! نفّذ ركلات الترجيح يدوياً أو تلقائياً لتحديد النادي المتأهل.</p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+        <div class="pen-row">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="b-mini-crest" id="pen-crest-a" style="width:28px;height:28px;"></div>
+            <b id="pen-name-a">النادي أ</b>
+          </div>
+          <div class="pen-dots" id="pen-dots-a"></div>
+          <div style="font-size:1.3rem; font-weight:900; color:var(--gold-1);" id="pen-score-a">0</div>
+        </div>
+
+        <div class="pen-row">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="b-mini-crest" id="pen-crest-b" style="width:28px;height:28px;"></div>
+            <b id="pen-name-b">النادي ب</b>
+          </div>
+          <div class="pen-dots" id="pen-dots-b"></div>
+          <div style="font-size:1.3rem; font-weight:900; color:var(--gold-1);" id="pen-score-b">0</div>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:14px;">
+        <button class="btn btn-sm btn-green" onclick="kickPenalty('A', true)">⚽ سجل (أ)</button>
+        <button class="btn btn-sm btn-red" onclick="kickPenalty('A', false)">❌ أضاع (أ)</button>
+        <button class="btn btn-sm btn-green" onclick="kickPenalty('B', true)">⚽ سجل (ب)</button>
+        <button class="btn btn-sm btn-red" onclick="kickPenalty('B', false)">❌ أضاع (ب)</button>
+        <button class="btn btn-sm btn-purple" onclick="autoResolvePenalties()">🎲 تنفيذ تلقائي</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <button class="btn btn-sm" onclick="resetPenalties()">🔄 إعادة الركلات</button>
+        <button class="btn btn-gold" id="confirm-pen-btn" onclick="confirmPenaltyWinner()" disabled>🏅 اعتماد الفائز بركلات الترجيح</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="edit-match-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="gold-text">✏️ تعديل نتيجة المباراة والداعمين</h3>
+        <button class="btn btn-sm" onclick="closeModal('edit-match-modal')">✖</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-field">
+          <label id="edit-label-a">نتيجة النادي أ</label>
+          <input type="number" id="edit-score-a" class="input" min="0" />
+        </div>
+        <div class="form-field">
+          <label id="edit-label-b">نتيجة النادي ب</label>
+          <input type="number" id="edit-score-b" class="input" min="0" />
+        </div>
+      </div>
+
+      <h4 style="color:var(--gold-1); font-size:0.9rem; margin-bottom:6px;">قائمة الداعمين في هذه المباراة</h4>
+      <div id="edit-supporters-list" style="max-height:220px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
+
+      <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <button class="btn btn-gold" onclick="saveMatchEdits(true)">💾 حفظ وتحديث مسار البطولة</button>
+        <button class="btn btn-blue" onclick="saveMatchEdits(false)">حفظ النتيجة فقط</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="match-rankings-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="gold-text">🏅 ترتيب أعلى الداعمين في هذه المباراة</h3>
+        <button class="btn btn-sm" onclick="closeModal('match-rankings-modal')">✖</button>
+      </div>
+      <div id="match-rankings-body"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="gifts-modal">
+    <div class="modal-box" style="max-width:740px;">
+      <div class="modal-header">
+        <h3 class="gold-text">🎁 إدارة مجموعات الهدايا لكل فريق</h3>
+        <button class="btn btn-sm" onclick="closeModal('gifts-modal')">✖</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="btn btn-gold" id="gm-tab-a" onclick="switchGiftManagerTeam('A')">هدايا الفريق (أ)</button>
+        <button class="btn" id="gm-tab-b" onclick="switchGiftManagerTeam('B')">هدايا الفريق (ب)</button>
+        <button class="btn btn-green" style="margin-right:auto;" onclick="addGiftGroup()">➕ مجموعة جديدة</button>
+      </div>
+      <div id="gifts-manager-body" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="tiktok-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="gold-text">📡 إعدادات البطولة وربط TikTok LIVE</h3>
+        <button class="btn btn-sm" onclick="closeModal('tiktok-modal')">✖</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="form-grid">
+          <div class="form-field">
+            <label>مدة المباراة الافتراضية (ثانية)</label>
+            <input type="number" id="cfg-duration" class="input" min="15" max="1800" value="180" />
+          </div>
+          <div class="form-field" style="justify-content:center;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-top:16px;">
+              <input type="checkbox" id="cfg-stop-on-end" checked style="width:18px; height:18px;" />
+              <span>إيقاف استقبال الدعم تلقائياً عند انتهاء المباراة</span>
+            </label>
+          </div>
+        </div>
+
+        <hr style="border-color:rgba(255,255,255,0.1);" />
+        <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.55;">
+          <b>الربط الاختياري مع TikTok LIVE:</b> اللعبة تعمل الآن بالكامل بدون إنترنت في الوضع اليدوي. عند تشغيل خادم خارجي (مثل <b>TikFinity</b> أو <b>Node.js</b>)، يستقبل النظام اسم الداعم وصورته واسم الهدية وعدد التكرارات وقيمتها مع منع التكرار. <i>(تنبيه: الربط الخارجي غير متصل حتى تقوم بتشغيل خادمك المحلي واختباره).</i>
+        </p>
+        <div class="form-field">
+          <label>رابط خادم WebSocket (اختياري - مثال: ws://localhost:8081)</label>
+          <input type="text" id="cfg-ws-url" class="input" placeholder="ws://localhost:8081" />
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label>كلمة دعم النادي أ في الشات</label>
+            <input type="text" id="cfg-kw-a" class="input" value="!1" />
+          </div>
+          <div class="form-field">
+            <label>كلمة دعم النادي ب في الشات</label>
+            <input type="text" id="cfg-kw-b" class="input" value="!2" />
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="connectTikTokBridge()">💾 حفظ وتفعيل الربط (إن وُجد)</button>
+          <button class="btn" onclick="disconnectTikTokBridge()">قطع الاتصال</button>
+        </div>
+
+        <hr style="border-color:rgba(255,255,255,0.1);" />
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-blue" onclick="exportBackup()">⬇️ تصدير نسخة احتياطية</button>
+            <button class="btn btn-sm btn-gold" onclick="document.getElementById('import-backup-file').click()">⬆️ استيراد نسخة احتياطية</button>
+            <input type="file" id="import-backup-file" accept=".json" style="display:none;" onchange="importBackup(this)" />
+          </div>
+          <button class="btn btn-sm btn-red" onclick="factoryReset()">⚠️ مسح كافة البيانات والسجلات</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="champion-modal">
+    <div class="modal-box">
+      <div class="champion-ceremony">
+        <div class="trophy-anim">🏆</div>
+        <h2 class="gold-text" style="font-size:1.9rem;">بطل WATAN CUP!</h2>
+        <div id="champ-visuals" style="display:flex; align-items:center; gap:14px; justify-content:center;"></div>
+        <div id="champ-name" style="font-size:1.6rem; font-weight:900; color:#fff;"></div>
+        <div id="champ-mvp" style="font-size:0.95rem; color:var(--gold-1); font-weight:800;"></div>
+        <div style="display:flex; gap:10px; margin-top:8px;">
+          <button class="btn btn-gold" onclick="closeModal('champion-modal'); startNewTournament();">✨ بدء بطولة جديدة</button>
+          <button class="btn" onclick="closeModal('champion-modal')">إغلاق</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. FLAGS & SVG GENERATORS ====================
+    const BUILTIN_FLAGS = {
+      "فلسطين": `<svg viewBox="0 0 90 60"><rect width="90" height="20" fill="#000"/><rect y="20" width="90" height="20" fill="#fff"/><rect y="40" width="90" height="20" fill="#007A3D"/><polygon points="0,0 36,30 0,60" fill="#CE1126"/></svg>`,
+      "الأردن": `<svg viewBox="0 0 90 60"><rect width="90" height="20" fill="#000"/><rect y="20" width="90" height="20" fill="#fff"/><rect y="40" width="90" height="20" fill="#007A3D"/><polygon points="0,0 38,30 0,60" fill="#CE1126"/><circle cx="13" cy="30" r="4" fill="#fff"/></svg>`,
+      "السعودية": `<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#006C35"/><rect x="20" y="20" width="50" height="6" rx="3" fill="#fff"/><rect x="22" y="36" width="46" height="4" rx="2" fill="#fff"/><polygon points="68,35 74,38 68,41" fill="#fff"/></svg>`,
+      "مصر": `<svg viewBox="0 0 90 60"><rect width="90" height="20" fill="#CE1126"/><rect y="20" width="90" height="20" fill="#fff"/><rect y="40" width="90" height="20" fill="#000"/><path d="M41 23h8l-2 14h-4z" fill="#C09300"/></svg>`,
+      "المغرب": `<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#C1272D"/><polygon points="45,16 49,28 61,28 51,35 55,47 45,39 35,47 39,35 29,28 41,28" fill="none" stroke="#006233" stroke-width="3"/></svg>`,
+      "تونس": `<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#E70013"/><circle cx="45" cy="30" r="14" fill="#fff"/><circle cx="47" cy="30" r="10" fill="#E70013"/><circle cx="50" cy="30" r="8" fill="#fff"/><polygon points="52,25 53,29 57,29 54,31 55,35 52,33 49,35 50,31 47,29 51,29" fill="#E70013"/></svg>`,
+      "الجزائر": `<svg viewBox="0 0 90 60"><rect width="45" height="60" fill="#006233"/><rect x="45" width="45" height="60" fill="#fff"/><circle cx="45" cy="30" r="12" fill="#D21034"/><circle cx="48" cy="30" r="9.5" fill="#fff"/></svg>`,
+      "الإمارات": `<svg viewBox="0 0 90 60"><rect x="22" width="68" height="20" fill="#00732F"/><rect x="22" y="20" width="68" height="20" fill="#fff"/><rect x="22" y="40" width="68" height="20" fill="#000"/><rect width="22" height="60" fill="#FF0000"/></svg>`,
+      "قطر": `<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#8D1B3D"/><polygon points="0,0 24,0 32,6 24,12 32,18 24,24 32,30 24,36 32,42 24,48 32,54 24,60 0,60" fill="#fff"/></svg>`,
+      "العراق": `<svg viewBox="0 0 90 60"><rect width="90" height="20" fill="#CE1126"/><rect y="20" width="90" height="20" fill="#fff"/><rect y="40" width="90" height="20" fill="#000"/><rect x="28" y="27" width="34" height="6" rx="2" fill="#007A3D"/></svg>`,
+      "إسبانيا": `<svg viewBox="0 0 90 60"><rect width="90" height="15" fill="#AA151B"/><rect y="15" width="90" height="30" fill="#F1BF00"/><rect y="45" width="90" height="15" fill="#AA151B"/><rect x="20" y="22" width="10" height="16" rx="3" fill="#AA151B"/></svg>`,
+      "إنجلترا": `<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#fff"/><rect x="38" width="14" height="60" fill="#CE1124"/><rect y="23" width="90" height="14" fill="#CE1124"/></svg>`,
+      "ألمانيا": `<svg viewBox="0 0 90 60"><rect width="90" height="20" fill="#000"/><rect y="20" width="90" height="20" fill="#DD0000"/><rect y="40" width="90" height="20" fill="#FFCE00"/></svg>`,
+      "فرنسا": `<svg viewBox="0 0 90 60"><rect width="30" height="60" fill="#0055A4"/><rect x="30" width="30" height="60" fill="#fff"/><rect x="60" width="30" height="60" fill="#EF4135"/></svg>`,
+      "إيطاليا": `<svg viewBox="0 0 90 60"><rect width="30" height="60" fill="#009246"/><rect x="30" width="30" height="60" fill="#fff"/><rect x="60" width="30" height="60" fill="#CE2B37"/></svg>`,
+      "البرتغال": `<svg viewBox="0 0 90 60"><rect width="36" height="60" fill="#006600"/><rect x="36" width="54" height="60" fill="#FF0000"/><circle cx="36" cy="30" r="10" fill="#FFCC00"/></svg>`,
+      "البرازيل": `<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#009B3A"/><polygon points="45,8 80,30 45,52 10,30" fill="#FEDF00"/><circle cx="45" cy="30" r="11" fill="#002776"/></svg>`,
+      "الأرجنتين": `<svg viewBox="0 0 90 60"><rect width="90" height="20" fill="#74ACDF"/><rect y="20" width="90" height="20" fill="#fff"/><rect y="40" width="90" height="20" fill="#74ACDF"/><circle cx="45" cy="30" r="7" fill="#F6B40E"/></svg>`,
+      "تركيا": `<svg viewBox="0 0 90 60"><rect width="90" height="60" fill="#E30A17"/><circle cx="38" cy="30" r="13" fill="#fff"/><circle cx="41" cy="30" r="10" fill="#E30A17"/><polygon points="53,24 55,28 59,28 56,31 57,35 53,33 49,35 50,31 47,28 51,28" fill="#fff"/></svg>`
+    };
+
+    function renderKitSVG(c1, c2, style = "stripes") {
+      const uid = "k" + Math.random().toString(36).slice(2, 8);
+      let patternDef = "";
+      let bodyFill = c1;
+
+      if (style === "stripes") {
+        patternDef = `<pattern id="${uid}" width="16" height="100" patternUnits="userSpaceOnUse">
+          <rect width="8" height="100" fill="${c1}"/><rect x="8" width="8" height="100" fill="${c2}"/>
+        </pattern>`;
+        bodyFill = `url(#${uid})`;
+      } else if (style === "sash") {
+        patternDef = `<linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="38%" stop-color="${c1}"/><stop offset="39%" stop-color="${c2}"/>
+          <stop offset="61%" stop-color="${c2}"/><stop offset="62%" stop-color="${c1}"/>
+        </linearGradient>`;
+        bodyFill = `url(#${uid})`;
+      }
+
+      const sleeveColor = style === "shoulders" ? c2 : c1;
+      return `
+        <svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg">
+          <defs>${patternDef}</defs>
+          <path d="M24 18 L6 34 L16 50 L28 40 Z" fill="${sleeveColor}" stroke="#d4af37" stroke-width="1.5"/>
+          <path d="M76 18 L94 34 L84 50 L72 40 Z" fill="${sleeveColor}" stroke="#d4af37" stroke-width="1.5"/>
+          <path d="M24 18 L38 14 Q50 24 62 14 L76 18 L73 96 Q50 102 27 96 Z" fill="${bodyFill}" stroke="#d4af37" stroke-width="2"/>
+          <path d="M38 14 Q50 26 62 14 Q50 20 38 14 Z" fill="${c2}" stroke="#fcf6ba" stroke-width="1.5"/>
+          <circle cx="62" cy="36" r="5" fill="#fcf6ba" stroke="${c2}" stroke-width="1.5"/>
+        </svg>
+      `;
+    }
+
+    function renderShieldSVG(club) {
+      const letter = (club.name || "W").trim().slice(0, 2);
+      return `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 14 L84 14 L84 52 C84 74 50 92 50 92 C50 92 16 74 16 52 Z" fill="${club.color1}" stroke="#d4af37" stroke-width="5"/>
+          <path d="M24 22 L76 22 L76 50 C76 66 50 82 50 82 C50 82 24 66 24 50 Z" fill="${club.color2}" opacity="0.88"/>
+          <text x="50" y="57" text-anchor="middle" fill="#fcf6ba" font-family="Cairo, sans-serif" font-size="22" font-weight="900">${escapeHtml(letter)}</text>
+        </svg>
+      `;
+    }
+
+    function renderClubCrestHTML(club) {
+      if (!club) return `<span style="color:var(--text-muted); font-size:0.8rem;">؟</span>`;
+      if (club.logoDataUrl) return `<img src="${club.logoDataUrl}" alt="${escapeHtml(club.name)}"/>`;
+      return renderShieldSVG(club);
+    }
+
+    function renderClubFlagHTML(club) {
+      if (!club) return "";
+      if (club.flagDataUrl) return `<img src="${club.flagDataUrl}" alt="${escapeHtml(club.country)}"/>`;
+      return BUILTIN_FLAGS[club.flagKey] || BUILTIN_FLAGS[club.country] || BUILTIN_FLAGS["فلسطين"];
+    }
+
+    // ==================== 2. DEFAULTS (CLUBS & GIFT GROUPS) ====================
+    const DEFAULT_CLUBS = [
+      { id: "c1", name: "شباب الخليل", country: "فلسطين", flagKey: "فلسطين", color1: "#000000", color2: "#dc2626", kitStyle: "stripes" },
+      { id: "c2", name: "الفيصلي", country: "الأردن", flagKey: "الأردن", color1: "#0284c7", color2: "#ffffff", kitStyle: "shoulders" },
+      { id: "c3", name: "الوحدات", country: "الأردن", flagKey: "الأردن", color1: "#16a34a", color2: "#dc2626", kitStyle: "solid" },
+      { id: "c4", name: "الهلال", country: "السعودية", flagKey: "السعودية", color1: "#1d4ed8", color2: "#ffffff", kitStyle: "solid" },
+      { id: "c5", name: "النصر", country: "السعودية", flagKey: "السعودية", color1: "#eab308", color2: "#1e3a8a", kitStyle: "shoulders" },
+      { id: "c6", name: "الأهلي", country: "مصر", flagKey: "مصر", color1: "#dc2626", color2: "#111827", kitStyle: "solid" },
+      { id: "c7", name: "الزمالك", country: "مصر", flagKey: "مصر", color1: "#ffffff", color2: "#dc2626", kitStyle: "sash" },
+      { id: "c8", name: "الوداد", country: "المغرب", flagKey: "المغرب", color1: "#b91c1c", color2: "#ffffff", kitStyle: "solid" },
+      { id: "c9", name: "الرجاء", country: "المغرب", flagKey: "المغرب", color1: "#15803d", color2: "#ffffff", kitStyle: "sash" },
+      { id: "c10", name: "الترجي", country: "تونس", flagKey: "تونس", color1: "#dc2626", color2: "#facc15", kitStyle: "stripes" },
+      { id: "c11", name: "شباب بلوزداد", country: "الجزائر", flagKey: "الجزائر", color1: "#dc2626", color2: "#ffffff", kitStyle: "shoulders" },
+      { id: "c12", name: "السد", country: "قطر", flagKey: "قطر", color1: "#ffffff", color2: "#111827", kitStyle: "solid" },
+      { id: "c13", name: "ريال مدريد", country: "إسبانيا", flagKey: "إسبانيا", color1: "#f8fafc", color2: "#d4af37", kitStyle: "shoulders" },
+      { id: "c14", name: "برشلونة", country: "إسبانيا", flagKey: "إسبانيا", color1: "#1e3a8a", color2: "#b91c1c", kitStyle: "stripes" },
+      { id: "c15", name: "ليفربول", country: "إنجلترا", flagKey: "إنجلترا", color1: "#b91c1c", color2: "#d4af37", kitStyle: "solid" },
+      { id: "c16", name: "بايرن ميونخ", country: "ألمانيا", flagKey: "ألمانيا", color1: "#dc2626", color2: "#ffffff", kitStyle: "stripes" }
+    ];
+
+    const DEFAULT_GIFT_GROUPS = {
+      A: [
+        {
+          id: "ga1", name: "هدايا سريعة", gifts: [
+            { id: "g1", name: "وردة", icon: "🌹", points: 1, tiktokName: "Rose" },
+            { id: "g2", name: "قلب", icon: "❤️", points: 5, tiktokName: "Heart Me" },
+            { id: "g3", name: "كرة ذهبية", icon: "⚽", points: 20, tiktokName: "Football" }
+          ]
+        },
+        {
+          id: "ga2", name: "هدايا القمة", gifts: [
+            { id: "g4", name: "تاج", icon: "👑", points: 50, tiktokName: "Crown" },
+            { id: "g5", name: "أسد", icon: "🦁", points: 200, tiktokName: "Lion" }
+          ]
+        }
+      ],
+      B: [
+        {
+          id: "gb1", name: "هدايا سريعة", gifts: [
+            { id: "g6", name: "ماسة", icon: "💎", points: 1, tiktokName: "Diamond" },
+            { id: "g7", name: "شعلة", icon: "🔥", points: 5, tiktokName: "Flame" },
+            { id: "g8", name: "كأس", icon: "🏆", points: 20, tiktokName: "Trophy" }
+          ]
+        },
+        {
+          id: "gb2", name: "هدايا القمة", gifts: [
+            { id: "g9", name: "نسر", icon: "🦅", points: 50, tiktokName: "Eagle" },
+            { id: "g10", name: "صاروخ", icon: "🚀", points: 200, tiktokName: "Rocket" }
+          ]
+        }
+      ]
+    };
+
+    const ROUND_NAMES = ["دور الـ 16", "ربع النهائي", "نصف النهائي", "النهائي"];
+
+    // ==================== 3. STATE & AUTO-SAVE ====================
+    const STORAGE_KEY = "watan_cup_state_v1";
+
+    let appState = {
+      clubs: [],
+      tournament: null,
+      history: [],
+      giftGroups: JSON.parse(JSON.stringify(DEFAULT_GIFT_GROUPS)),
+      settings: {
+        defaultDuration: 180,
+        stopSupportOnEnd: true,
+        uiZoom: 1,
+        wsUrl: "",
+        kwA: "!1",
+        kwB: "!2",
+        soundOn: true
+      }
+    };
+
+    let timerHandle = null;
+    let timerRunning = false;
+    let tempUploadLogo = null;
+    let tempUploadFlag = null;
+    let tikTokWS = null;
+    let activeGiftGroupIdx = { A: 0, B: 0 };
+    let gmTeam = "A";
+    const processedGiftIds = new Set();
+
+    let penState = { kicksA: [], kicksB: [] };
+
+    function createEmptyMatches(teamIds16) {
+      const matches = [];
+      for (let i = 0; i < 15; i++) {
+        let round = 0;
+        if (i >= 8 && i <= 11) round = 1;
+        else if (i >= 12 && i <= 13) round = 2;
+        else if (i === 14) round = 3;
+
+        const teamAId = i < 8 ? (teamIds16[i * 2] || null) : null;
+        const teamBId = i < 8 ? (teamIds16[i * 2 + 1] || null) : null;
+
+        matches.push({
+          id: i,
+          round,
+          teamAId,
+          teamBId,
+          scoreA: 0,
+          scoreB: 0,
+          penA: null,
+          penB: null,
+          supporters: [],
+          status: "pending",
+          winnerId: null,
+          timeLeft: appState.settings.defaultDuration
+        });
+      }
+      return matches;
+    }
+
+    function normalizeStateIntegrity() {
+      if (!appState.clubs || appState.clubs.length === 0) {
+        appState.clubs = JSON.parse(JSON.stringify(DEFAULT_CLUBS));
+      }
+      if (!appState.giftGroups || !appState.giftGroups.A || !appState.giftGroups.B) {
+        appState.giftGroups = JSON.parse(JSON.stringify(DEFAULT_GIFT_GROUPS));
+      }
+      appState.settings = {
+        defaultDuration: 180,
+        stopSupportOnEnd: true,
+        uiZoom: 1,
+        wsUrl: "",
+        kwA: "!1",
+        kwB: "!2",
+        soundOn: true,
+        ...(appState.settings || {})
+      };
+      if (!appState.history) appState.history = [];
+      if (!appState.tournament || !Array.isArray(appState.tournament.matches) || appState.tournament.matches.length !== 15) {
+        const ids = appState.clubs.slice(0, 16).map(c => c.id);
+        appState.tournament = {
+          id: "t_" + Date.now(),
+          number: (appState.history.length || 0) + 1,
+          matches: createEmptyMatches(ids),
+          currentMatchId: 0,
+          finished: false
+        };
+      } else {
+        appState.tournament.matches.forEach(m => {
+          if (m.penA === undefined) m.penA = null;
+          if (m.penB === undefined) m.penB = null;
+          if (!Array.isArray(m.supporters)) m.supporters = [];
+          if (m.timeLeft === undefined) m.timeLeft = appState.settings.defaultDuration;
+        });
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) { console.error("Load error", e); }
+      normalizeStateIntegrity();
+      applyZoom();
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const dot = document.getElementById("autosave-indicator");
+        if (dot) {
+          dot.textContent = "● تم الحفظ";
+          clearTimeout(dot._t);
+          dot._t = setTimeout(() => { dot.textContent = "● محفوظ تلقائياً"; }, 1200);
+        }
+      } catch (e) {
+        alert("تنبيه: مساحة التخزين المحلية ممتلئة! يرجى تقليل حجم الصور المرفوعة.");
+      }
+    }
+
+    // ==================== 4. SOUND, CONFETTI & VISUAL FX ====================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type) {
+      if (!appState.settings.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        const beep = (freq, dur, shape = "triangle", delay = 0, vol = 0.14) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = shape;
+          osc.frequency.setValueAtTime(freq, now + delay);
+          g.gain.setValueAtTime(vol, now + delay);
+          g.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur);
+        };
+
+        if (type === "goal") {
+          beep(523, 0.1, "triangle", 0);
+          beep(659, 0.15, "triangle", 0.07);
+        } else if (type === "qualify") {
+          beep(523, 0.12, "triangle", 0);
+          beep(659, 0.12, "triangle", 0.09);
+          beep(784, 0.25, "triangle", 0.18, 0.18);
+        } else if (type === "win") {
+          [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.28, "triangle", i * 0.1, 0.2));
+        } else if (type === "whistle") {
+          beep(1800, 0.22, "sine", 0, 0.08);
+          beep(1850, 0.3, "sine", 0.25, 0.08);
+        }
+      } catch (e) {}
+    }
+
+    const fxCanvas = document.getElementById("fx-canvas");
+    const fxCtx = fxCanvas.getContext("2d");
+    let confetti = [];
+
+    function resizeFx() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeFx);
+    resizeFx();
+
+    function launchConfetti(count = 100) {
+      const colors = ["#fcf6ba", "#d4af37", "#aa771c", "#ffffff", "#f59e0b", "#38bdf8"];
+      for (let i = 0; i < count; i++) {
+        confetti.push({
+          x: Math.random() * fxCanvas.width,
+          y: -20 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * 7,
+          vy: 2 + Math.random() * 5.5,
+          size: 5 + Math.random() * 7,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1
+        });
+      }
+    }
+
+    function loopFx() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      confetti = confetti.filter(p => p.y < fxCanvas.height + 40 && p.life > 0);
+      for (const p of confetti) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        if (p.y > fxCanvas.height * 0.8) p.life -= 0.02;
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(0, p.life);
+        fxCtx.translate(p.x, p.y);
+        fxCtx.rotate((p.rot * Math.PI) / 180);
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        fxCtx.restore();
+      }
+      requestAnimationFrame(loopFx);
+    }
+    loopFx();
+
+    function showQualifyBanner(club, title, subText) {
+      const banner = document.getElementById("qualify-banner");
+      document.getElementById("qualify-banner-crest").innerHTML = renderClubCrestHTML(club);
+      document.getElementById("qualify-banner-title").textContent = title;
+      document.getElementById("qualify-banner-sub").textContent = subText;
+      banner.classList.add("show");
+      launchConfetti(85);
+      clearTimeout(banner._t);
+      banner._t = setTimeout(() => banner.classList.remove("show"), 3200);
+    }
+
+    // ==================== 5. NAVIGATION, ZOOM & OBS MODES ====================
+    function escapeHtml(str) {
+      const d = document.createElement("div");
+      d.textContent = str ?? "";
+      return d.innerHTML;
+    }
+
+    function getClub(id) {
+      return appState.clubs.find(c => c.id === id) || null;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${tabName}`).classList.add("active");
+      document.querySelector(`.tab-btn[data-tab="${tabName}"]`).classList.add("active");
+
+      if (tabName === "arena") renderArena();
+      if (tabName === "bracket") renderBracket();
+      if (tabName === "clubs") renderClubsManager();
+      if (tabName === "history") renderHistory();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function toggleSound() {
+      appState.settings.soundOn = !appState.settings.soundOn;
+      document.getElementById("sound-btn").textContent = appState.settings.soundOn ? "🔊" : "🔇";
+      saveState();
+    }
+
+    function toggleOBSTransparent() { document.body.classList.toggle("obs-transparent"); }
+    function toggleStreamClean() { document.body.classList.toggle("stream-clean"); }
+    function toggleOBS169() {
+      document.body.classList.toggle("obs-16-9");
+      document.getElementById("obs169-btn").classList.toggle("btn-gold");
+    }
+
+    function changeZoom(delta) {
+      appState.settings.uiZoom = Math.min(1.3, Math.max(0.7, +(appState.settings.uiZoom + delta).toFixed(2)));
+      applyZoom();
+      saveState();
+    }
+
+    function applyZoom() {
+      const z = appState.settings.uiZoom || 1;
+      document.documentElement.style.setProperty("--ui-zoom", z);
+      const lbl = document.getElementById("zoom-label");
+      if (lbl) lbl.textContent = `${Math.round(z * 100)}%`;
+    }
+
+    // ==================== 6. MATCH NAVIGATION & ARENA ====================
+    function getCurrentMatch() {
+      return appState.tournament.matches[appState.tournament.currentMatchId];
+    }
+
+    function selectMatch(matchId) {
+      if (matchId < 0 || matchId > 14) return;
+      stopTimer();
+      appState.tournament.currentMatchId = matchId;
+      saveState();
+      renderArena();
+      switchTab("arena");
+    }
+
+    function stepMatch(dir) {
+      const next = Math.min(14, Math.max(0, appState.tournament.currentMatchId + dir));
+      selectMatch(next);
+    }
+
+    function jumpToActiveMatch() {
+      const ready = appState.tournament.matches.find(x => x.status === "pending" && x.teamAId && x.teamBId);
+      if (ready) selectMatch(ready.id);
+      else alert("جميع المباريات المتاحة قد انتهت أو لم تتحدد أطرافها بعد.");
+    }
+
+    function isSupportOpenForMatch(m) {
+      if (!appState.settings.stopSupportOnEnd) return true;
+      if (m.status === "finished") return false;
+      if (m.timeLeft <= 0) return false;
+      return true;
+    }
+
+    function renderArena() {
+      const t = appState.tournament;
+      const m = getCurrentMatch();
+      const clubA = getClub(m.teamAId);
+      const clubB = getClub(m.teamBId);
+
+      document.getElementById("tournament-header-sub").textContent = `النسخة #${t.number} | نظام خروج المغلوب (16 نادياً)`;
+      document.getElementById("clubs-count-badge").textContent = appState.clubs.length;
+
+      const sel = document.getElementById("match-selector");
+      sel.innerHTML = t.matches.map(item => {
+        const a = getClub(item.teamAId)?.name || "؟";
+        const b = getClub(item.teamBId)?.name || "؟";
+        const rName = ROUND_NAMES[item.round];
+        const statusIcon = item.status === "finished" ? "✅" : "⚽";
+        return `<option value="${item.id}" ${item.id === m.id ? "selected" : ""}>${statusIcon} ${rName}: ${escapeHtml(a)} × ${escapeHtml(b)}</option>`;
+      }).join("");
+
+      const roundMatchNum = m.round === 0 ? m.id + 1 : m.round === 1 ? m.id - 7 : m.round === 2 ? m.id - 11 : 1;
+      document.getElementById("arena-round-label").textContent =
+        m.round === 3 ? "🏆 المباراة النهائية" : `${ROUND_NAMES[m.round]} - مباراة ${roundMatchNum}`;
+
+      document.getElementById("name-a").textContent = clubA ? clubA.name : "بانتظار المتأهل";
+      document.getElementById("country-a").textContent = clubA ? clubA.country : "—";
+      document.getElementById("crest-a").innerHTML = renderClubCrestHTML(clubA);
+      document.getElementById("flag-a").innerHTML = renderClubFlagHTML(clubA);
+      document.getElementById("kit-a").innerHTML = clubA ? renderKitSVG(clubA.color1, clubA.color2, clubA.kitStyle) : "";
+      document.getElementById("score-a").textContent = m.scoreA;
+      document.getElementById("opt-sup-a").textContent = clubA ? clubA.name : "النادي أ";
+
+      const penAEl = document.getElementById("pen-badge-a");
+      if (m.penA !== null && m.penB !== null) {
+        penAEl.classList.remove("hidden");
+        penAEl.textContent = `ترجيح: ${m.penA}`;
+      } else penAEl.classList.add("hidden");
+
+      document.getElementById("name-b").textContent = clubB ? clubB.name : "بانتظار المتأهل";
+      document.getElementById("country-b").textContent = clubB ? clubB.country : "—";
+      document.getElementById("crest-b").innerHTML = renderClubCrestHTML(clubB);
+      document.getElementById("flag-b").innerHTML = renderClubFlagHTML(clubB);
+      document.getElementById("kit-b").innerHTML = clubB ? renderKitSVG(clubB.color1, clubB.color2, clubB.kitStyle) : "";
+      document.getElementById("score-b").textContent = m.scoreB;
+      document.getElementById("opt-sup-b").textContent = clubB ? clubB.name : "النادي ب";
+
+      const penBEl = document.getElementById("pen-badge-b");
+      if (m.penA !== null && m.penB !== null) {
+        penBEl.classList.remove("hidden");
+        penBEl.textContent = `ترجيح: ${m.penB}`;
+      } else penBEl.classList.add("hidden");
+
+      const cardA = document.getElementById("card-team-a");
+      const cardB = document.getElementById("card-team-b");
+      cardA.classList.remove("leading");
+      cardB.classList.remove("leading");
+
+      let leader = null;
+      if (m.scoreA > m.scoreB && clubA) { leader = clubA; cardA.classList.add("leading"); }
+      else if (m.scoreB > m.scoreA && clubB) { leader = clubB; cardB.classList.add("leading"); }
+      else if (m.penA !== null && m.penB !== null) {
+        if (m.penA > m.penB && clubA) { leader = clubA; cardA.classList.add("leading"); }
+        else if (m.penB > m.penA && clubB) { leader = clubB; cardB.classList.add("leading"); }
+      }
+
+      const spotLabel = document.getElementById("spotlight-label");
+      const spotVisuals = document.getElementById("spotlight-visuals");
+      const spotName = document.getElementById("spotlight-club-name");
+
+      if (leader) {
+        spotLabel.textContent = "🔥 المتقدم الآن في المواجهة";
+        spotVisuals.innerHTML = `
+          <div class="spotlight-crest">${renderClubCrestHTML(leader)}</div>
+          <div class="spotlight-kit">${renderKitSVG(leader.color1, leader.color2, leader.kitStyle)}</div>
+          <div class="spotlight-flag">${renderClubFlagHTML(leader)}</div>
+        `;
+        spotName.textContent = `${leader.name} (${leader.country})`;
+      } else {
+        spotLabel.textContent = "⚖️ تعادل مشتعل!";
+        spotVisuals.innerHTML = `
+          <div class="spotlight-crest">${renderClubCrestHTML(clubA)}</div>
+          <span style="color:var(--gold-2); font-weight:900;">×</span>
+          <div class="spotlight-crest">${renderClubCrestHTML(clubB)}</div>
+        `;
+        spotName.textContent = "من سيكسر التعادل؟";
+      }
+
+      const total = m.scoreA + m.scoreB;
+      const pctA = total === 0 ? 50 : Math.round((m.scoreA / total) * 100);
+      const pctB = 100 - pctA;
+      document.getElementById("tug-a").style.width = `${pctA}%`;
+      document.getElementById("tug-b").style.width = `${pctB}%`;
+      document.getElementById("pct-a").textContent = `${pctA}%`;
+      document.getElementById("pct-b").textContent = `${pctB}%`;
+
+      document.getElementById("match-status-text").textContent = m.status === "finished"
+        ? `✅ منتهية (الفائز: ${getClub(m.winnerId)?.name || "—"})`
+        : "⚔️ مباراة جاهزة / جارية";
+
+      const openSupport = isSupportOpenForMatch(m);
+      const gateEl = document.getElementById("support-gate-badge");
+      gateEl.textContent = openSupport ? "🟢 استقبال الدعم: مفتوح" : "🔴 استقبال الدعم: متوقف (انتهت المباراة/الوقت)";
+      gateEl.style.color = openSupport ? "#86efac" : "#fda4af";
+
+      renderGiftDock("A");
+      renderGiftDock("B");
+      renderSupportersSide("A", m.supporters);
+      renderSupportersSide("B", m.supporters);
+      renderTimerDisplay();
+    }
+
+    function renderGiftDock(side) {
+      const dock = document.getElementById(`gifts-dock-${side.toLowerCase()}`);
+      const groups = appState.giftGroups[side] || [];
+      if (!groups.length) {
+        dock.innerHTML = `<div style="font-size:0.72rem; color:var(--text-muted); text-align:center;">لا توجد مجموعات هدايا</div>`;
+        return;
+      }
+      if (activeGiftGroupIdx[side] >= groups.length) activeGiftGroupIdx[side] = 0;
+      const curGroup = groups[activeGiftGroupIdx[side]];
+
+      const tabsHTML = groups.map((g, idx) =>
+        `<button class="gift-gtab ${idx === activeGiftGroupIdx[side] ? 'active' : ''}" onclick="setGiftGroupTab('${side}', ${idx})">${escapeHtml(g.name)}</button>`
+      ).join("");
+
+      const btnsHTML = (curGroup.gifts || []).map(gift =>
+        `<button class="gift-chip-btn" onclick="sendGiftFromDock('${side}', '${gift.id}')">
+          <span>${escapeHtml(gift.icon)}</span>
+          <span>${escapeHtml(gift.name)}</span>
+          <span style="color:var(--gold-1);">+${gift.points}</span>
+        </button>`
+      ).join("");
+
+      dock.innerHTML = `<div class="gift-group-tabs">${tabsHTML}</div><div class="gift-btns-row">${btnsHTML}</div>`;
+    }
+
+    function setGiftGroupTab(side, idx) {
+      activeGiftGroupIdx[side] = idx;
+      renderGiftDock(side);
+    }
+
+    function sendGiftFromDock(side, giftId) {
+      const groups = appState.giftGroups[side] || [];
+      let found = null;
+      for (const grp of groups) {
+        found = (grp.gifts || []).find(x => x.id === giftId);
+        if (found) break;
+      }
+      if (!found) return;
+      const typedName = document.getElementById("sup-name-input").value.trim() || "دعم سريع";
+      addSupporterContribution(side, typedName, found.points, {
+        giftName: found.name,
+        giftIcon: found.icon,
+        repeatCount: 1
+      });
+    }
+
+    function renderSupportersSide(side, list) {
+      const el = document.getElementById(`supporters-${side.toLowerCase()}`);
+      const filtered = list.filter(s => s.team === side).sort((x, y) => y.points - x.points).slice(0, 3);
+      if (!filtered.length) {
+        el.innerHTML = `<div style="font-size:0.74rem; color:var(--text-muted); text-align:center;">لا يوجد دعم بعد</div>`;
+        return;
+      }
+      el.innerHTML = filtered.map((s, i) => `
+        <div class="sup-row">
+          <div style="display:flex; align-items:center; gap:5px; overflow:hidden;">
+            <span>${["🥇", "🥈", "🥉"][i]}</span>
+            ${s.avatar ? `<img src="${escapeHtml(s.avatar)}" class="sup-avatar-sm" alt=""/>` : ""}
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(s.name)}</span>
+          </div>
+          <span style="color:var(--gold-1); font-weight:900; flex-shrink:0;">+${s.points}</span>
+        </div>
+      `).join("");
+    }
+
+    function addScore(side, delta) {
+      const m = getCurrentMatch();
+      if (!m.teamAId || !m.teamBId) return alert("يرجى تحديد الناديين أولاً من شجرة البطولة.");
+      if (delta > 0 && !isSupportOpenForMatch(m)) {
+        return alert("تم إيقاف استقبال الدعم تلقائياً لانتهاء وقت/حالة المباراة.\nيمكنك تعديل النتيجة من (✏️ تعديل النتيجة) أو تمديد المؤقت.");
+      }
+      if (side === "A") m.scoreA = Math.max(0, m.scoreA + delta);
+      else m.scoreB = Math.max(0, m.scoreB + delta);
+
+      if (delta > 0) {
+        playSound("goal");
+        triggerGoalVisual(side);
+      }
+      saveState();
+      renderArena();
+    }
+
+    function triggerGoalVisual(side) {
+      const card = document.getElementById(`card-team-${side.toLowerCase()}`);
+      card.classList.remove("goal-flash");
+      void card.offsetWidth;
+      card.classList.add("goal-flash");
+    }
+
+    function showSupportToast(side, name, avatar, giftIcon, giftName, repeatCount, totalPts) {
+      const club = side === "A" ? getClub(getCurrentMatch().teamAId) : getClub(getCurrentMatch().teamBId);
+      const toast = document.getElementById("live-support-toast");
+      const avEl = document.getElementById("toast-avatar");
+
+      if (avatar) {
+        avEl.innerHTML = `<img src="${escapeHtml(avatar)}" alt=""/>`;
+      } else {
+        avEl.textContent = (name || "د").trim().slice(0, 1);
+      }
+      document.getElementById("toast-user").textContent = `${name} ⬅️ ${club ? club.name : (side === 'A' ? 'النادي أ' : 'النادي ب')}`;
+      const repTxt = repeatCount > 1 ? ` ×${repeatCount}` : "";
+      document.getElementById("toast-gift").textContent = `${giftIcon || "🎁"} ${giftName || "دعم مباشر"}${repTxt} (+${totalPts} نقطة)`;
+
+      toast.classList.remove("pop");
+      void toast.offsetWidth;
+      toast.classList.add("pop");
+    }
+
+    function addSupporterContribution(side, name, points, meta = {}) {
+      const m = getCurrentMatch();
+      if (!m.teamAId || !m.teamBId) return false;
+      if (!isSupportOpenForMatch(m)) {
+        if (!meta.silentGate) alert("⛔ استقبال الدعم متوقف لأن المباراة أو وقتها قد انتهى.");
+        return false;
+      }
+
+      const cleanName = (name || "داعم مجهول").trim();
+      const pts = Math.max(1, parseInt(points, 10) || 1);
+      const repeatCount = Math.max(1, parseInt(meta.repeatCount, 10) || 1);
+      const giftName = meta.giftName || "دعم";
+      const giftIcon = meta.giftIcon || "🎁";
+      const avatar = meta.avatar || "";
+
+      const existing = m.supporters.find(s => s.team === side && s.name.toLowerCase() === cleanName.toLowerCase());
+      if (existing) {
+        existing.points += pts;
+        if (avatar) existing.avatar = avatar;
+        existing.giftName = giftName;
+      } else {
+        m.supporters.push({
+          id: "s_" + Date.now() + Math.random(),
+          name: cleanName,
+          avatar,
+          giftName,
+          giftIcon,
+          repeatCount,
+          team: side,
+          points: pts
+        });
+      }
+
+      if (side === "A") m.scoreA += pts;
+      else m.scoreB += pts;
+
+      playSound("goal");
+      triggerGoalVisual(side);
+      showSupportToast(side, cleanName, avatar, giftIcon, giftName, repeatCount, pts);
+      launchConfetti(pts >= 50 ? 45 : 14);
+      saveState();
+      renderArena();
+      return true;
+    }
+
+    function handleAddSupporter(e) {
+      e.preventDefault();
+      const name = document.getElementById("sup-name-input").value;
+      const giftName = document.getElementById("sup-gift-input").value.trim() || "دعم يدوي";
+      const pts = document.getElementById("sup-pts-input").value;
+      const side = document.getElementById("sup-team-select").value;
+      addSupporterContribution(side, name, pts, { giftName, giftIcon: "⚡" });
+      document.getElementById("sup-name-input").value = "";
+      document.getElementById("sup-gift-input").value = "";
+    }
+
+    function resetCurrentMatchOnly() {
+      const m = getCurrentMatch();
+      const msg = m.status === "finished"
+        ? "إعادة ضبط هذه المباراة فقط؟\nتنبيه: تم اعتماد هذه المباراة سابقاً، وإعادة ضبطها سيمسح تأهل الفائز للمباريات اللاحقة المتأثرة."
+        : "هل تريد إعادة ضبط نقاط وداعمي ووقت المباراة الحالية فقط؟";
+      if (!confirm(msg)) return;
+
+      stopTimer();
+      m.scoreA = 0;
+      m.scoreB = 0;
+      m.penA = null;
+      m.penB = null;
+      m.supporters = [];
+      m.status = "pending";
+      m.winnerId = null;
+      m.timeLeft = appState.settings.defaultDuration;
+      clearDownstreamFrom(m.id);
+      appState.tournament.finished = false;
+      saveState();
+      renderArena();
+      renderBracket();
+    }
+
+    // ==================== 7. TIMER ====================
+    function renderTimerDisplay() {
+      const m = getCurrentMatch();
+      const mins = String(Math.floor(m.timeLeft / 60)).padStart(2, "0");
+      const secs = String(m.timeLeft % 60).padStart(2, "0");
+      const el = document.getElementById("timer-display");
+      el.textContent = `${mins}:${secs}`;
+      if (m.timeLeft <= 10 && m.timeLeft > 0) el.classList.add("urgent");
+      else el.classList.remove("urgent");
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        stopTimer();
+      } else {
+        const m = getCurrentMatch();
+        if (m.timeLeft <= 0) m.timeLeft = appState.settings.defaultDuration;
+        timerRunning = true;
+        document.getElementById("timer-toggle-btn").textContent = "⏸ إيقاف";
+        renderArena();
+        timerHandle = setInterval(() => {
+          const cur = getCurrentMatch();
+          if (cur.timeLeft > 0) {
+            cur.timeLeft--;
+            renderTimerDisplay();
+            saveState();
+          } else {
+            stopTimer();
+            playSound("whistle");
+            renderArena();
+            showQualifyBanner(
+              cur.scoreA > cur.scoreB ? getClub(cur.teamAId) : cur.scoreB > cur.scoreA ? getClub(cur.teamBId) : getClub(cur.teamAId),
+              "⏱️ انتهى وقت المباراة!",
+              "يمكنك الآن اعتماد النتيجة والتأهل للمرحلة التالية"
+            );
+          }
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      timerRunning = false;
+      clearInterval(timerHandle);
+      const btn = document.getElementById("timer-toggle-btn");
+      if (btn) btn.textContent = "▶ ابدأ";
+    }
+
+    function addTimerSeconds(s) {
+      const m = getCurrentMatch();
+      m.timeLeft += s;
+      renderArena();
+      saveState();
+    }
+
+    function resetTimer() {
+      stopTimer();
+      const m = getCurrentMatch();
+      m.timeLeft = appState.settings.defaultDuration;
+      renderArena();
+      saveState();
+    }
+
+    // ==================== 8. PENALTY SHOOTOUT & ADVANCE ====================
+    function getNextMatchMapping(matchId) {
+      if (matchId === 14) return null;
+      if (matchId < 8) return { nextId: 8 + Math.floor(matchId / 2), slot: matchId % 2 === 0 ? "teamAId" : "teamBId" };
+      if (matchId < 12) return { nextId: 12 + Math.floor((matchId - 8) / 2), slot: (matchId - 8) % 2 === 0 ? "teamAId" : "teamBId" };
+      return { nextId: 14, slot: matchId === 12 ? "teamAId" : "teamBId" };
+    }
+
+    function getAffectedDownstreamLabels(matchId) {
+      const affected = [];
+      let curId = matchId;
+      while (true) {
+        const map = getNextMatchMapping(curId);
+        if (!map) break;
+        const nm = appState.tournament.matches[map.nextId];
+        if (nm.status === "finished" || nm.scoreA > 0 || nm.scoreB > 0 || nm.supporters.length > 0) {
+          affected.push(ROUND_NAMES[nm.round]);
+        }
+        curId = map.nextId;
+      }
+      return affected;
+    }
+
+    function clearDownstreamFrom(matchId) {
+      const map = getNextMatchMapping(matchId);
+      if (!map) return;
+      const nextM = appState.tournament.matches[map.nextId];
+      nextM[map.slot] = null;
+      nextM.scoreA = 0;
+      nextM.scoreB = 0;
+      nextM.penA = null;
+      nextM.penB = null;
+      nextM.supporters = [];
+      nextM.status = "pending";
+      nextM.winnerId = null;
+      nextM.timeLeft = appState.settings.defaultDuration;
+      clearDownstreamFrom(map.nextId);
+    }
+
+    function propagateMatchResult(matchId, winnerId, askOnDownstream = false) {
+      const m = appState.tournament.matches[matchId];
+
+      if (matchId !== 14) {
+        const map = getNextMatchMapping(matchId);
+        const nextM = appState.tournament.matches[map.nextId];
+        const oldTeamInSlot = nextM[map.slot];
+
+        if (oldTeamInSlot && oldTeamInSlot !== winnerId) {
+          const affected = getAffectedDownstreamLabels(matchId);
+          if (askOnDownstream && affected.length > 0) {
+            const ok = confirm(`تنبيه: تغيير الفائز في هذه المباراة سيلغي نتائج المباريات اللاحقة المتأثرة (${affected.join("، ")}) ويعيد تحديث مسار البطولة.\nهل تريد المتابعة؟`);
+            if (!ok) return false;
+          }
+          nextM[map.slot] = winnerId;
+          nextM.scoreA = 0;
+          nextM.scoreB = 0;
+          nextM.penA = null;
+          nextM.penB = null;
+          nextM.supporters = [];
+          nextM.status = "pending";
+          nextM.winnerId = null;
+          nextM.timeLeft = appState.settings.defaultDuration;
+          clearDownstreamFrom(map.nextId);
+          appState.tournament.finished = false;
+        } else {
+          nextM[map.slot] = winnerId;
+        }
+      }
+
+      m.status = "finished";
+      m.winnerId = winnerId;
+
+      if (matchId === 14) {
+        finalizeTournament(m);
+      }
+      return true;
+    }
+
+    function finishCurrentMatch() {
+      const m = getCurrentMatch();
+      if (!m.teamAId || !m.teamBId) return alert("لا يمكن إنهاء مباراة بدون تحديد الناديين.");
+
+      if (m.timeLeft > 0 && m.status !== "finished") {
+        const mins = String(Math.floor(m.timeLeft / 60)).padStart(2, "0");
+        const secs = String(m.timeLeft % 60).padStart(2, "0");
+        const approveEarly = confirm(`المباراة لم ينتهِ وقتها بعد (المتبقي ${mins}:${secs}).\nهل توافق على إنهاء المباراة واعتماد النتيجة مبكراً؟`);
+        if (!approveEarly) return;
+      }
+
+      stopTimer();
+
+      if (m.scoreA === m.scoreB) {
+        openPenaltyModal();
+        return;
+      }
+
+      const winnerId = m.scoreA > m.scoreB ? m.teamAId : m.teamBId;
+      m.penA = null;
+      m.penB = null;
+      completeMatchWithWinner(m, winnerId);
+    }
+
+    function completeMatchWithWinner(m, winnerId) {
+      const ok = propagateMatchResult(m.id, winnerId, true);
+      if (!ok) return;
+      saveState();
+
+      if (m.id !== 14) {
+        const winnerClub = getClub(winnerId);
+        const map = getNextMatchMapping(m.id);
+        const nextStageName = ROUND_NAMES[appState.tournament.matches[map.nextId].round];
+        playSound("qualify");
+        showQualifyBanner(winnerClub, `🎉 تأهل ${winnerClub.name}!`, `صعد رسمياً إلى ${nextStageName}`);
+
+        const nextReady = appState.tournament.matches.find(x => x.status === "pending" && x.teamAId && x.teamBId);
+        if (nextReady) appState.tournament.currentMatchId = nextReady.id;
+        saveState();
+      }
+      renderArena();
+      renderBracket();
+    }
+
+    function openPenaltyModal() {
+      const m = getCurrentMatch();
+      const clubA = getClub(m.teamAId);
+      const clubB = getClub(m.teamBId);
+      document.getElementById("pen-crest-a").innerHTML = renderClubCrestHTML(clubA);
+      document.getElementById("pen-crest-b").innerHTML = renderClubCrestHTML(clubB);
+      document.getElementById("pen-name-a").textContent = clubA.name;
+      document.getElementById("pen-name-b").textContent = clubB.name;
+      resetPenalties();
+      openModal("penalty-modal");
+    }
+
+    function resetPenalties() {
+      penState = { kicksA: [], kicksB: [] };
+      renderPenalties();
+    }
+
+    function kickPenalty(side, scored) {
+      if (side === "A") penState.kicksA.push(scored);
+      else penState.kicksB.push(scored);
+      playSound(scored ? "goal" : "whistle");
+      renderPenalties();
+    }
+
+    function autoResolvePenalties() {
+      penState = { kicksA: [], kicksB: [] };
+      for (let i = 0; i < 5; i++) {
+        penState.kicksA.push(Math.random() < 0.72);
+        penState.kicksB.push(Math.random() < 0.72);
+      }
+      while (penState.kicksA.filter(Boolean).length === penState.kicksB.filter(Boolean).length) {
+        penState.kicksA.push(Math.random() < 0.75);
+        penState.kicksB.push(Math.random() < 0.75);
+      }
+      playSound("goal");
+      renderPenalties();
+    }
+
+    function renderPenalties() {
+      const sA = penState.kicksA.filter(Boolean).length;
+      const sB = penState.kicksB.filter(Boolean).length;
+      document.getElementById("pen-score-a").textContent = sA;
+      document.getElementById("pen-score-b").textContent = sB;
+
+      const makeDots = (arr) => {
+        const len = Math.max(5, arr.length);
+        let html = "";
+        for (let i = 0; i < len; i++) {
+          if (i < arr.length) {
+            html += `<span class="pen-dot ${arr[i] ? 'hit' : 'miss'}">${arr[i] ? '✓' : '✕'}</span>`;
+          } else {
+            html += `<span class="pen-dot"></span>`;
+          }
+        }
+        return html;
+      };
+      document.getElementById("pen-dots-a").innerHTML = makeDots(penState.kicksA);
+      document.getElementById("pen-dots-b").innerHTML = makeDots(penState.kicksB);
+      document.getElementById("confirm-pen-btn").disabled = (sA === sB || (penState.kicksA.length === 0 && penState.kicksB.length === 0));
+    }
+
+    function confirmPenaltyWinner() {
+      const sA = penState.kicksA.filter(Boolean).length;
+      const sB = penState.kicksB.filter(Boolean).length;
+      if (sA === sB) return;
+      const m = getCurrentMatch();
+      m.penA = sA;
+      m.penB = sB;
+      const winnerId = sA > sB ? m.teamAId : m.teamBId;
+      closeModal("penalty-modal");
+      completeMatchWithWinner(m, winnerId);
+    }
+
+    function finalizeTournament(finalMatch) {
+      const champion = getClub(finalMatch.winnerId);
+      const runnerUpId = finalMatch.winnerId === finalMatch.teamAId ? finalMatch.teamBId : finalMatch.teamAId;
+
+      const supTotals = {};
+      for (const match of appState.tournament.matches) {
+        for (const s of match.supporters) {
+          const key = s.name.trim();
+          supTotals[key] = (supTotals[key] || 0) + s.points;
+        }
+      }
+      const topSup = Object.entries(supTotals).sort((a, b) => b[1] - a[1])[0];
+
+      const pSet = new Set();
+      for (let i = 0; i < 8; i++) {
+        const rm = appState.tournament.matches[i];
+        if (rm.teamAId) pSet.add(rm.teamAId);
+        if (rm.teamBId) pSet.add(rm.teamBId);
+      }
+
+      const penTxt = finalMatch.penA !== null ? ` (ترجيح ${finalMatch.penA}-${finalMatch.penB})` : "";
+      const record = {
+        tournamentId: appState.tournament.id,
+        number: appState.tournament.number,
+        date: new Date().toLocaleDateString("ar-EG"),
+        participantIds: Array.from(pSet),
+        championId: finalMatch.winnerId,
+        runnerUpId,
+        finalScore: `${finalMatch.scoreA} - ${finalMatch.scoreB}${penTxt}`,
+        mvpName: topSup ? topSup[0] : "دعم جماعي",
+        mvpPoints: topSup ? topSup[1] : 0
+      };
+
+      const existingIdx = appState.history.findIndex(h => h.tournamentId === appState.tournament.id);
+      if (existingIdx >= 0) appState.history[existingIdx] = record;
+      else appState.history.unshift(record);
+
+      appState.tournament.finished = true;
+      saveState();
+
+      playSound("win");
+      launchConfetti(180);
+      setTimeout(() => launchConfetti(120), 600);
+      document.getElementById("champ-visuals").innerHTML = `
+        <div class="crest-box" style="width:90px;height:90px;">${renderClubCrestHTML(champion)}</div>
+        <div class="kit-box" style="width:82px;height:90px;">${renderKitSVG(champion.color1, champion.color2, champion.kitStyle)}</div>
+        <div class="flag-mini" style="width:52px;height:36px;">${renderClubFlagHTML(champion)}</div>
+      `;
+      document.getElementById("champ-name").textContent = `${champion.name} (${champion.country})`;
+      document.getElementById("champ-mvp").textContent = topSup
+        ? `🌟 أعلى داعم في البطولة: ${topSup[0]} (${topSup[1]} نقطة)`
+        : "مبروك التتويج بكأس WATAN CUP!";
+      openModal("champion-modal");
+    }
+
+    // ==================== 9. EDIT MATCH & SUPPORTERS + RANKINGS ====================
+    function openEditMatchModal() {
+      const m = getCurrentMatch();
+      const clubA = getClub(m.teamAId);
+      const clubB = getClub(m.teamBId);
+      document.getElementById("edit-label-a").textContent = `نتيجة ${clubA ? clubA.name : "النادي أ"}`;
+      document.getElementById("edit-label-b").textContent = `نتيجة ${clubB ? clubB.name : "النادي ب"}`;
+      document.getElementById("edit-score-a").value = m.scoreA;
+      document.getElementById("edit-score-b").value = m.scoreB;
+      renderEditSupportersList();
+      openModal("edit-match-modal");
+    }
+
+    function renderEditSupportersList() {
+      const m = getCurrentMatch();
+      const box = document.getElementById("edit-supporters-list");
+      if (!m.supporters.length) {
+        box.innerHTML = `<div style="color:var(--text-muted); font-size:0.82rem;">لا يوجد داعمون مسجلون في هذه المباراة.</div>`;
+        return;
+      }
+      box.innerHTML = m.supporters.map((s, idx) => `
+        <div style="display:flex; gap:6px; align-items:center; background:#171923; padding:6px; border-radius:8px;">
+          <input type="text" class="input" value="${escapeHtml(s.name)}" onchange="updateSupporter(${idx}, 'name', this.value)" style="flex:1; padding:4px 8px; font-size:0.82rem;" />
+          <input type="number" class="input" value="${s.points}" min="1" onchange="updateSupporter(${idx}, 'points', this.value)" style="width:72px; padding:4px 8px; font-size:0.82rem;" />
+          <span style="font-size:0.78rem; color:var(--gold-2);">${s.team === 'A' ? 'أ' : 'ب'}</span>
+          <button class="btn btn-sm btn-red" onclick="deleteSupporter(${idx})">🗑</button>
+        </div>
+      `).join("");
+    }
+
+    function updateSupporter(idx, field, val) {
+      const m = getCurrentMatch();
+      if (field === "name") m.supporters[idx].name = val.trim() || "داعم";
+      if (field === "points") m.supporters[idx].points = Math.max(1, parseInt(val, 10) || 1);
+      saveState();
+      renderArena();
+    }
+
+    function deleteSupporter(idx) {
+      const m = getCurrentMatch();
+      m.supporters.splice(idx, 1);
+      saveState();
+      renderEditSupportersList();
+      renderArena();
+    }
+
+    function saveMatchEdits(andAdvance) {
+      const m = getCurrentMatch();
+      const newA = Math.max(0, parseInt(document.getElementById("edit-score-a").value, 10) || 0);
+      const newB = Math.max(0, parseInt(document.getElementById("edit-score-b").value, 10) || 0);
+
+      if ((andAdvance || m.status === "finished") && m.teamAId && m.teamBId) {
+        if (newA === newB) {
+          m.scoreA = newA;
+          m.scoreB = newB;
+          closeModal("edit-match-modal");
+          openPenaltyModal();
+          return;
+        }
+        const newWinnerId = newA > newB ? m.teamAId : m.teamBId;
+        const ok = propagateMatchResult(m.id, newWinnerId, true);
+        if (!ok) return;
+        m.scoreA = newA;
+        m.scoreB = newB;
+        m.penA = null;
+        m.penB = null;
+      } else {
+        m.scoreA = newA;
+        m.scoreB = newB;
+      }
+
+      closeModal("edit-match-modal");
+      saveState();
+      renderArena();
+      renderBracket();
+    }
+
+    function openMatchRankingsModal() {
+      const m = getCurrentMatch();
+      const sorted = [...m.supporters].sort((a, b) => b.points - a.points);
+      const body = document.getElementById("match-rankings-body");
+      if (!sorted.length) {
+        body.innerHTML = `<p style="color:var(--text-muted); text-align:center;">لا يوجد داعمون في هذه المباراة بعد.</p>`;
+      } else {
+        body.innerHTML = `<table>
+          <thead><tr><th>#</th><th>الداعم</th><th>النادي</th><th>الهدية</th><th>النقاط</th></tr></thead>
+          <tbody>
+            ${sorted.map((s, i) => {
+              const c = s.team === "A" ? getClub(m.teamAId) : getClub(m.teamBId);
+              return `<tr>
+                <td>${i < 3 ? ["🥇","🥈","🥉"][i] : i + 1}</td>
+                <td><b>${escapeHtml(s.name)}</b></td>
+                <td>${c ? escapeHtml(c.name) : s.team}</td>
+                <td>${escapeHtml(s.giftIcon || "🎁")} ${escapeHtml(s.giftName || "دعم")}</td>
+                <td style="color:var(--gold-1); font-weight:900;">${s.points}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>`;
+      }
+      openModal("match-rankings-modal");
+    }
+
+    // ==================== 10. BRACKET RENDER, DRAW & UNIQUE MANUAL ====================
+    function renderBracket() {
+      const grid = document.getElementById("bracket-grid");
+      const ms = appState.tournament.matches;
+
+      const cardHTML = (m) => {
+        const a = getClub(m.teamAId);
+        const b = getClub(m.teamBId);
+        const isCurrent = m.id === appState.tournament.currentMatchId;
+        const cls = `b-match ${isCurrent ? "active-match" : ""} ${m.status === "finished" ? "finished-match" : ""}`;
+        const scoreATxt = m.penA !== null ? `${m.scoreA} (${m.penA})` : m.scoreA;
+        const scoreBTxt = m.penB !== null ? `${m.scoreB} (${m.penB})` : m.scoreB;
+        return `
+          <div class="${cls}" onclick="selectMatch(${m.id})">
+            <div class="b-team ${m.winnerId && m.winnerId === m.teamAId ? "winner" : ""}">
+              <div class="b-team-info">
+                <div class="b-mini-crest">${renderClubCrestHTML(a)}</div>
+                ${a ? `<div class="b-mini-flag">${renderClubFlagHTML(a)}</div>` : ""}
+                <span>${a ? escapeHtml(a.name) : "—"}</span>
+              </div>
+              <span class="b-score">${scoreATxt}</span>
+            </div>
+            <div class="b-team ${m.winnerId && m.winnerId === m.teamBId ? "winner" : ""}">
+              <div class="b-team-info">
+                <div class="b-mini-crest">${renderClubCrestHTML(b)}</div>
+                ${b ? `<div class="b-mini-flag">${renderClubFlagHTML(b)}</div>` : ""}
+                <span>${b ? escapeHtml(b.name) : "—"}</span>
+              </div>
+              <span class="b-score">${scoreBTxt}</span>
+            </div>
+          </div>
+        `;
+      };
+
+      const champ = ms[14].winnerId ? getClub(ms[14].winnerId) : null;
+
+      grid.innerHTML = `
+        <div class="bracket-col">
+          <div class="bracket-col-title">دور الـ 16 (يمين)</div>
+          ${[0, 1, 2, 3].map(i => cardHTML(ms[i])).join("")}
+        </div>
+        <div class="bracket-col">
+          <div class="bracket-col-title">ربع النهائي</div>
+          ${[8, 9].map(i => cardHTML(ms[i])).join("")}
+        </div>
+        <div class="bracket-col">
+          <div class="bracket-col-title">نصف النهائي</div>
+          ${cardHTML(ms[12])}
+        </div>
+        <div class="bracket-col">
+          <div class="final-center-box">
+            <div style="font-size:2.4rem;">🏆</div>
+            <div class="gold-text" style="font-size:1rem;">النهائي الكبير</div>
+            <div style="width:100%;">${cardHTML(ms[14])}</div>
+            ${champ ? `<div style="font-size:0.86rem; color:var(--gold-1); font-weight:900;">البطل: ${escapeHtml(champ.name)}</div>` : ""}
+          </div>
+        </div>
+        <div class="bracket-col">
+          <div class="bracket-col-title">نصف النهائي</div>
+          ${cardHTML(ms[13])}
+        </div>
+        <div class="bracket-col">
+          <div class="bracket-col-title">ربع النهائي</div>
+          ${[10, 11].map(i => cardHTML(ms[i])).join("")}
+        </div>
+        <div class="bracket-col">
+          <div class="bracket-col-title">دور الـ 16 (يسار)</div>
+          ${[4, 5, 6, 7].map(i => cardHTML(ms[i])).join("")}
+        </div>
+      `;
+    }
+
+    function runRandomDraw() {
+      if (appState.clubs.length < 16) {
+        return alert(`يوجد حالياً ${appState.clubs.length} نادياً فقط. يرجى إضافة ${16 - appState.clubs.length} أندية على الأقل للقرعة.`);
+      }
+      if (!confirm("هل تريد إجراء قرعة عشوائية جديدة وتوزيع 16 نادياً فريداً على دور الـ 16؟")) return;
+
+      const shuffled = [...appState.clubs].sort(() => Math.random() - 0.5).slice(0, 16).map(c => c.id);
+      appState.tournament.matches = createEmptyMatches(shuffled);
+      appState.tournament.currentMatchId = 0;
+      appState.tournament.finished = false;
+      playSound("win");
+      saveState();
+      renderBracket();
+      renderArena();
+    }
+
+    function startNewTournament() {
+      if (!confirm("هل أنت متأكد من بدء بطولة WATAN CUP جديدة؟\n\nسيتم المحافظة على جميع الأندية وسجل البطولات والكؤوس والوصافة السابقة.")) return;
+      const ids = appState.clubs.slice(0, 16).map(c => c.id);
+      appState.tournament = {
+        id: "t_" + Date.now(),
+        number: (appState.history.length || 0) + 1,
+        matches: createEmptyMatches(ids),
+        currentMatchId: 0,
+        finished: false
+      };
+      saveState();
+      renderBracket();
+      renderArena();
+      switchTab("bracket");
+    }
+
+    function openManualBracketModal() {
+      if (appState.clubs.length < 16) {
+        return alert(`يجب وجود 16 نادياً مختلفاً على الأقل. حالياً يوجد ${appState.clubs.length}.`);
+      }
+      const container = document.getElementById("manual-slots-container");
+      const ms = appState.tournament.matches;
+      const optionsHTML = (selectedId) => appState.clubs.map(c =>
+        `<option value="${c.id}" ${c.id === selectedId ? "selected" : ""}>${escapeHtml(c.name)} (${escapeHtml(c.country)})</option>`
+      ).join("");
+
+      let html = "";
+      for (let i = 0; i < 8; i++) {
+        html += `
+          <div style="background:#171923; padding:8px; border-radius:10px; border:1px solid var(--gold-border);">
+            <div style="font-size:0.78rem; color:var(--gold-1); font-weight:800; margin-bottom:4px;">مباراة ${i + 1}</div>
+            <select class="input manual-slot-sel" id="manual-a-${i}" onchange="validateManualSlots()" style="width:100%; margin-bottom:4px;">${optionsHTML(ms[i].teamAId)}</select>
+            <select class="input manual-slot-sel" id="manual-b-${i}" onchange="validateManualSlots()" style="width:100%;">${optionsHTML(ms[i].teamBId)}</select>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+      validateManualSlots();
+      openModal("manual-bracket-modal");
+    }
+
+    function validateManualSlots() {
+      const sels = Array.from(document.querySelectorAll(".manual-slot-sel"));
+      const counts = {};
+      sels.forEach(s => { counts[s.value] = (counts[s.value] || 0) + 1; });
+      let hasDup = false;
+      sels.forEach(s => {
+        if (counts[s.value] > 1) { s.classList.add("dup-error"); hasDup = true; }
+        else s.classList.remove("dup-error");
+      });
+      const warn = document.getElementById("manual-dup-warning");
+      const btn = document.getElementById("apply-manual-btn");
+      if (hasDup) {
+        warn.textContent = "⛔ تنبيه: يوجد نادٍ مكرر! يرجى اختيار 16 نادياً مختلفاً بدون تكرار.";
+        warn.style.color = "#f87171";
+        btn.disabled = true;
+      } else {
+        warn.textContent = "✅ جميع الأندية الـ 16 فريدة وجاهزة للاعتماد.";
+        warn.style.color = "#86efac";
+        btn.disabled = false;
+      }
+      return !hasDup;
+    }
+
+    function autoFillUniqueManual() {
+      const sels = Array.from(document.querySelectorAll(".manual-slot-sel"));
+      const unique16 = appState.clubs.slice(0, 16).map(c => c.id);
+      sels.forEach((s, i) => { s.value = unique16[i]; });
+      validateManualSlots();
+    }
+
+    function applyManualBracket() {
+      if (!validateManualSlots()) return alert("لا يمكن اعتماد التوزيع لوجود أندية مكررة.");
+      const ids = [];
+      for (let i = 0; i < 8; i++) {
+        ids.push(document.getElementById(`manual-a-${i}`).value);
+        ids.push(document.getElementById(`manual-b-${i}`).value);
+      }
+      appState.tournament.matches = createEmptyMatches(ids);
+      appState.tournament.currentMatchId = 0;
+      appState.tournament.finished = false;
+      closeModal("manual-bracket-modal");
+      saveState();
+      renderBracket();
+      renderArena();
+    }
+
+    // ==================== 11. GIFT GROUPS & GIFTS MANAGER ====================
+    function openGiftsModal() {
+      switchGiftManagerTeam("A");
+      openModal("gifts-modal");
+    }
+
+    function switchGiftManagerTeam(side) {
+      gmTeam = side;
+      document.getElementById("gm-tab-a").className = side === "A" ? "btn btn-gold" : "btn";
+      document.getElementById("gm-tab-b").className = side === "B" ? "btn btn-gold" : "btn";
+      renderGiftsManagerBody();
+    }
+
+    function renderGiftsManagerBody() {
+      const groups = appState.giftGroups[gmTeam] || [];
+      const body = document.getElementById("gifts-manager-body");
+      if (!groups.length) {
+        body.innerHTML = `<p style="color:var(--text-muted);">لا توجد مجموعات لهذا الفريق. اضغط "➕ مجموعة جديدة".</p>`;
+        return;
+      }
+      body.innerHTML = groups.map((grp, gIdx) => `
+        <div style="background:#171923; border:1px solid var(--gold-border); border-radius:14px; padding:12px;">
+          <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <input type="text" class="input" value="${escapeHtml(grp.name)}" onchange="renameGiftGroup(${gIdx}, this.value)" style="font-weight:900; flex:1;" />
+            <button class="btn btn-sm btn-green" onclick="addGiftToGroup(${gIdx})">➕ هدية</button>
+            <button class="btn btn-sm btn-red" onclick="deleteGiftGroup(${gIdx})">🗑 حذف المجموعة</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${(grp.gifts || []).map((gift, idx) => `
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; background:#0b0c12; padding:6px; border-radius:8px;">
+                <input type="text" class="input" value="${escapeHtml(gift.icon)}" onchange="updateGiftField(${gIdx},${idx},'icon',this.value)" style="width:52px; text-align:center;" title="أيقونة" />
+                <input type="text" class="input" value="${escapeHtml(gift.name)}" onchange="updateGiftField(${gIdx},${idx},'name',this.value)" style="flex:1; min-width:100px;" placeholder="اسم الهدية" />
+                <input type="text" class="input" value="${escapeHtml(gift.tiktokName || '')}" onchange="updateGiftField(${gIdx},${idx},'tiktokName',this.value)" style="width:115px;" placeholder="اسم TikTok" title="اسم الهدية في تيك توك" />
+                <input type="number" class="input" value="${gift.points}" min="1" onchange="updateGiftField(${gIdx},${idx},'points',this.value)" style="width:76px;" title="النقاط" />
+                <button class="btn btn-sm btn-red" onclick="deleteGift(${gIdx}, ${idx})">✖</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addGiftGroup() {
+      const name = prompt("اسم مجموعة الهدايا الجديدة:", "هدايا مميزة");
+      if (!name) return;
+      appState.giftGroups[gmTeam].push({ id: "gg_" + Date.now(), name: name.trim(), gifts: [] });
+      saveState();
+      renderGiftsManagerBody();
+      renderArena();
+    }
+
+    function renameGiftGroup(gIdx, val) {
+      appState.giftGroups[gmTeam][gIdx].name = val.trim() || "مجموعة";
+      saveState();
+      renderArena();
+    }
+
+    function deleteGiftGroup(gIdx) {
+      if (!confirm("حذف هذه المجموعة بكل هداياها؟")) return;
+      appState.giftGroups[gmTeam].splice(gIdx, 1);
+      saveState();
+      renderGiftsManagerBody();
+      renderArena();
+    }
+
+    function addGiftToGroup(gIdx) {
+      appState.giftGroups[gmTeam][gIdx].gifts.push({
+        id: "gf_" + Date.now(),
+        name: "هدية جديدة",
+        icon: "🎁",
+        points: 10,
+        tiktokName: ""
+      });
+      saveState();
+      renderGiftsManagerBody();
+      renderArena();
+    }
+
+    function updateGiftField(gIdx, idx, field, val) {
+      const gift = appState.giftGroups[gmTeam][gIdx].gifts[idx];
+      if (field === "points") gift.points = Math.max(1, parseInt(val, 10) || 1);
+      else gift[field] = val.trim();
+      saveState();
+      renderArena();
+    }
+
+    function deleteGift(gIdx, idx) {
+      appState.giftGroups[gmTeam][gIdx].gifts.splice(idx, 1);
+      saveState();
+      renderGiftsManagerBody();
+      renderArena();
+    }
+
+    // ==================== 12. CLUBS MANAGER & STATS ====================
+    function getClubStats(clubId) {
+      let participations = 0;
+      let wins = 0;
+      let runnerUps = 0;
+
+      for (const h of appState.history) {
+        if (Array.isArray(h.participantIds) && h.participantIds.includes(clubId)) participations++;
+        else if (h.championId === clubId || h.runnerUpId === clubId) participations++;
+        if (h.championId === clubId) wins++;
+        if (h.runnerUpId === clubId) runnerUps++;
+      }
+
+      if (appState.tournament && !appState.tournament.finished) {
+        const inR16 = appState.tournament.matches.slice(0, 8).some(m => m.teamAId === clubId || m.teamBId === clubId);
+        if (inR16) participations++;
+      }
+      return { participations, wins, runnerUps };
+    }
+
+    function renderClubsManager() {
+      const grid = document.getElementById("clubs-grid");
+      document.getElementById("clubs-count-badge").textContent = appState.clubs.length;
+      grid.innerHTML = appState.clubs.map(club => {
+        const st = getClubStats(club.id);
+        return `
+          <div class="club-card-item">
+            <div class="club-card-top">
+              <div class="crest-box" style="width:54px;height:54px;">${renderClubCrestHTML(club)}</div>
+              <div class="kit-box" style="width:48px;height:54px;">${renderKitSVG(club.color1, club.color2, club.kitStyle)}</div>
+              <div style="flex:1;">
+                <div style="font-weight:900; font-size:1rem;">${escapeHtml(club.name)}</div>
+                <div class="club-country-pill" style="margin-top:2px;">
+                  <span class="flag-mini">${renderClubFlagHTML(club)}</span>
+                  <span>${escapeHtml(club.country)}</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--text-muted); background:rgba(0,0,0,0.28); padding:5px 8px; border-radius:8px;">
+              <span>مشاركات: <b style="color:#fff;">${st.participations}</b></span>
+              <span>كؤوس: <b style="color:var(--gold-1);">🏆 ${st.wins}</b></span>
+              <span>وصافة: <b style="color:#cbd5e1;">🥈 ${st.runnerUps}</b></span>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:5px;">
+              <button class="btn btn-sm" onclick="openClubModal('${club.id}')">✏️ تعديل</button>
+              <button class="btn btn-sm btn-red" onclick="deleteClub('${club.id}')">🗑</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openClubModal(clubId) {
+      const flagSel = document.getElementById("club-flag-select");
+      flagSel.innerHTML = Object.keys(BUILTIN_FLAGS).map(k => `<option value="${k}">${k}</option>`).join("");
+      flagSel.onchange = updateClubPreview;
+      document.getElementById("club-logo-file").value = "";
+      document.getElementById("club-flag-file").value = "";
+
+      if (clubId) {
+        const c = getClub(clubId);
+        document.getElementById("club-modal-title").textContent = "تعديل بيانات النادي";
+        document.getElementById("edit-club-id").value = c.id;
+        document.getElementById("club-name-input").value = c.name;
+        document.getElementById("club-country-input").value = c.country;
+        document.getElementById("club-flag-select").value = BUILTIN_FLAGS[c.flagKey] ? c.flagKey : "فلسطين";
+        document.getElementById("club-kit-style").value = c.kitStyle || "stripes";
+        document.getElementById("club-color-1").value = c.color1 || "#d4af37";
+        document.getElementById("club-color-2").value = c.color2 || "#111827";
+        tempUploadLogo = c.logoDataUrl || null;
+        tempUploadFlag = c.flagDataUrl || null;
+      } else {
+        document.getElementById("club-modal-title").textContent = "إضافة نادٍ جديد";
+        document.getElementById("edit-club-id").value = "";
+        document.getElementById("club-name-input").value = "";
+        document.getElementById("club-country-input").value = "";
+        document.getElementById("club-flag-select").value = "فلسطين";
+        document.getElementById("club-kit-style").value = "stripes";
+        document.getElementById("club-color-1").value = "#d4af37";
+        document.getElementById("club-color-2").value = "#111827";
+        tempUploadLogo = null;
+        tempUploadFlag = null;
+      }
+      updateClubPreview();
+      openModal("club-modal");
+    }
+
+    function clearUploadedImages() {
+      tempUploadLogo = null;
+      tempUploadFlag = null;
+      document.getElementById("club-logo-file").value = "";
+      document.getElementById("club-flag-file").value = "";
+      updateClubPreview();
+    }
+
+    function handleImageUpload(input, kind) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 160;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const dataUrl = c.toDataURL("image/png");
+          if (kind === "logo") tempUploadLogo = dataUrl;
+          else tempUploadFlag = dataUrl;
+          updateClubPreview();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateClubPreview() {
+      const mock = {
+        name: document.getElementById("club-name-input").value || "نادٍ",
+        country: document.getElementById("club-country-input").value || "فلسطين",
+        flagKey: document.getElementById("club-flag-select").value,
+        color1: document.getElementById("club-color-1").value,
+        color2: document.getElementById("club-color-2").value,
+        kitStyle: document.getElementById("club-kit-style").value,
+        logoDataUrl: tempUploadLogo,
+        flagDataUrl: tempUploadFlag
+      };
+      document.getElementById("preview-club-crest").innerHTML = renderClubCrestHTML(mock);
+      document.getElementById("preview-club-kit").innerHTML = renderKitSVG(mock.color1, mock.color2, mock.kitStyle);
+      document.getElementById("preview-club-flag").innerHTML = renderClubFlagHTML(mock);
+    }
+
+    function saveClubForm(e) {
+      e.preventDefault();
+      const id = document.getElementById("edit-club-id").value;
+      const clubObj = {
+        id: id || "c_" + Date.now(),
+        name: document.getElementById("club-name-input").value.trim(),
+        country: document.getElementById("club-country-input").value.trim(),
+        flagKey: document.getElementById("club-flag-select").value,
+        kitStyle: document.getElementById("club-kit-style").value,
+        color1: document.getElementById("club-color-1").value,
+        color2: document.getElementById("club-color-2").value,
+        logoDataUrl: tempUploadLogo,
+        flagDataUrl: tempUploadFlag
+      };
+
+      if (id) {
+        const idx = appState.clubs.findIndex(c => c.id === id);
+        if (idx >= 0) appState.clubs[idx] = clubObj;
+      } else {
+        appState.clubs.push(clubObj);
+      }
+      saveState();
+      closeModal("club-modal");
+      renderClubsManager();
+      renderArena();
+      renderBracket();
+    }
+
+    function deleteClub(id) {
+      if (appState.clubs.length <= 16) return alert("يجب أن يبقى 16 نادياً على الأقل لإقامة البطولة.");
+      if (!confirm("حذف هذا النادي؟")) return;
+      appState.clubs = appState.clubs.filter(c => c.id !== id);
+      saveState();
+      renderClubsManager();
+    }
+
+    // ==================== 13. HISTORY & TOURNAMENT SUPPORTERS ====================
+    function renderHistory() {
+      const enriched = appState.clubs.map(c => ({ club: c, ...getClubStats(c.id) }))
+        .sort((a, b) => b.wins - a.wins || b.runnerUps - a.runnerUps || b.participations - a.participations);
+
+      document.getElementById("trophies-tbody").innerHTML = enriched.map((item, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="display:flex; align-items:center; gap:7px;">
+            <span class="b-mini-crest">${renderClubCrestHTML(item.club)}</span>
+            <b>${escapeHtml(item.club.name)}</b>
+          </td>
+          <td>${item.participations}</td>
+          <td style="color:var(--gold-1); font-weight:900;">🏆 ${item.wins}</td>
+          <td>🥈 ${item.runnerUps}</td>
+        </tr>
+      `).join("");
+
+      const supTotals = {};
+      for (const m of appState.tournament.matches) {
+        for (const s of m.supporters) {
+          const key = s.name.trim();
+          supTotals[key] = (supTotals[key] || 0) + s.points;
+        }
+      }
+      const sortedSup = Object.entries(supTotals).sort((a, b) => b[1] - a[1]).slice(0, 15);
+      const tSupBody = document.getElementById("tournament-supporters-tbody");
+      if (!sortedSup.length) {
+        tSupBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">لا يوجد داعمون في البطولة الحالية بعد.</td></tr>`;
+      } else {
+        tSupBody.innerHTML = sortedSup.map(([name, pts], i) => `
+          <tr>
+            <td>${i < 3 ? ["🥇","🥈","🥉"][i] : i + 1}</td>
+            <td><b>${escapeHtml(name)}</b></td>
+            <td style="color:var(--gold-1); font-weight:900;">${pts}</td>
+          </tr>
+        `).join("");
+      }
+
+      const histBody = document.getElementById("history-tbody");
+      if (!appState.history.length) {
+        histBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">لم تنتهِ أي بطولة بعد. أكمل النهائي لتسجيل أول بطل!</td></tr>`;
+        return;
+      }
+      histBody.innerHTML = appState.history.map(h => {
+        const ch = getClub(h.championId);
+        const ru = getClub(h.runnerUpId);
+        return `
+          <tr>
+            <td><b>النسخة #${h.number}</b><br><span style="font-size:0.74rem; color:var(--text-muted);">${h.date}</span></td>
+            <td style="color:var(--gold-1); font-weight:900;">🏆 ${ch ? escapeHtml(ch.name) : "نادٍ محذوف"}</td>
+            <td>${ru ? escapeHtml(ru.name) : "—"}</td>
+            <td><b>${escapeHtml(h.finalScore)}</b></td>
+            <td>🌟 ${escapeHtml(h.mvpName)} (${h.mvpPoints})</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // ==================== 14. TIKTOK LIVE BRIDGE, DEDUP & BACKUP ====================
+    function openTikTokModal() {
+      document.getElementById("cfg-duration").value = appState.settings.defaultDuration;
+      document.getElementById("cfg-stop-on-end").checked = !!appState.settings.stopSupportOnEnd;
+      document.getElementById("cfg-ws-url").value = appState.settings.wsUrl || "";
+      document.getElementById("cfg-kw-a").value = appState.settings.kwA || "!1";
+      document.getElementById("cfg-kw-b").value = appState.settings.kwB || "!2";
+      openModal("tiktok-modal");
+    }
+
+    function connectTikTokBridge() {
+      appState.settings.defaultDuration = Math.max(15, parseInt(document.getElementById("cfg-duration").value, 10) || 180);
+      appState.settings.stopSupportOnEnd = document.getElementById("cfg-stop-on-end").checked;
+      appState.settings.wsUrl = document.getElementById("cfg-ws-url").value.trim();
+      appState.settings.kwA = document.getElementById("cfg-kw-a").value.trim() || "!1";
+      appState.settings.kwB = document.getElementById("cfg-kw-b").value.trim() || "!2";
+      saveState();
+      renderArena();
+
+      if (!appState.settings.wsUrl) {
+        closeModal("tiktok-modal");
+        return;
+      }
+
+      disconnectTikTokBridge();
+      const pill = document.getElementById("tiktok-status-pill");
+      pill.textContent = "📡 TikTok: جاري الاتصال...";
+
+      try {
+        return; // Subscription-managed connection only.
+          tikTokWS = new WebSocket(appState.settings.wsUrl);
+        tikTokWS.onopen = () => {
+          pill.textContent = "🟢 TikTok LIVE متصل";
+          pill.classList.add("connected");
+          closeModal("tiktok-modal");
+        };
+        tikTokWS.onmessage = (evt) => {
+          try {
+            handleExternalTikTokEvent(JSON.parse(evt.data));
+          } catch (err) {}
+        };
+        tikTokWS.onclose = () => {
+          pill.textContent = "📡 TikTok: غير متصل";
+          pill.classList.remove("connected");
+        };
+        tikTokWS.onerror = () => {
+          pill.textContent = "⚠️ تعذر الاتصال بالخادم";
+          pill.classList.remove("connected");
+        };
+      } catch (e) {
+        alert("رابط WebSocket غير صالح.");
+      }
+    }
+
+    function disconnectTikTokBridge() {
+      if (tikTokWS) { tikTokWS.close(); tikTokWS = null; }
+      const pill = document.getElementById("tiktok-status-pill");
+      pill.textContent = "📡 TikTok: وضع يدوي";
+      pill.classList.remove("connected");
+    }
+
+    // Connect automatically when served by the WATAN CUP bridge.
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      window.addEventListener("load", () => {
+        const field = document.getElementById("cfg-ws-url");
+        if (!appState.settings.wsUrl) {
+          appState.settings.wsUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live";
+        }
+        field.value = appState.settings.wsUrl;
+        // Preserve the current game settings without requiring a button click.
+        const pill = document.getElementById("tiktok-status-pill");
+        try {
+          return; // Subscription-managed connection only.
+          tikTokWS = new WebSocket(appState.settings.wsUrl);
+          tikTokWS.onopen = () => { pill.textContent = "🟢 TikTok: الخادم متصل"; pill.classList.add("connected"); };
+          tikTokWS.onmessage = e => { try { handleExternalTikTokEvent(JSON.parse(e.data)); } catch (_) {} };
+          tikTokWS.onclose = () => { pill.textContent = "📡 TikTok: انقطع الاتصال"; pill.classList.remove("connected"); };
+        } catch (_) {}
+      });
+    }
+
+    function findGiftMatchByName(giftName) {
+      if (!giftName) return null;
+      const needle = String(giftName).trim().toLowerCase();
+      for (const side of ["A", "B"]) {
+        for (const grp of (appState.giftGroups[side] || [])) {
+          for (const g of (grp.gifts || [])) {
+            if (g.name.toLowerCase() === needle || (g.tiktokName && g.tiktokName.toLowerCase() === needle)) {
+              return { side, gift: g };
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function handleExternalTikTokEvent(data) {
+      if (!data) return;
+      const baseId = data.eventId || data.msgId || data.uniqueEventId;
+      const repeatCount = Math.max(1, parseInt(data.repeatCount || data.comboCount || 1, 10));
+      if (baseId) {
+        const dedupKey = `${baseId}_${repeatCount}`;
+        if (processedGiftIds.has(dedupKey)) return;
+        processedGiftIds.add(dedupKey);
+        if (processedGiftIds.size > 500) {
+          processedGiftIds.delete(processedGiftIds.values().next().value);
+        }
+      }
+
+      const user = data.user || data.nickname || data.uniqueId || "متابع تيك توك";
+      const avatar = data.avatar || data.profilePictureUrl || "";
+      const incomingGiftName = data.giftName || "";
+
+      const matched = findGiftMatchByName(incomingGiftName);
+      if (matched) {
+        const totalPts = matched.gift.points * repeatCount;
+        addSupporterContribution(matched.side, user, totalPts, {
+          avatar,
+          giftName: matched.gift.name,
+          giftIcon: matched.gift.icon,
+          repeatCount,
+          silentGate: true
+        });
+        return;
+      }
+
+      if (data.team === "A" || data.team === "B") {
+        const unitPts = Math.max(1, parseInt(data.points || data.diamondCount || data.coins || 1, 10));
+        addSupporterContribution(data.team, user, unitPts * repeatCount, {
+          avatar,
+          giftName: incomingGiftName || "هدية",
+          giftIcon: "🎁",
+          repeatCount,
+          silentGate: true
+        });
+      } else if (data.comment) {
+        const txt = String(data.comment).trim();
+        if (txt.includes(appState.settings.kwA)) addSupporterContribution("A", user, 1, { avatar, giftName: "تعليق", giftIcon: "💬", silentGate: true });
+        else if (txt.includes(appState.settings.kwB)) addSupporterContribution("B", user, 1, { avatar, giftName: "تعليق", giftIcon: "💬", silentGate: true });
+      }
+    }
+
+    function simulateTikTokGift(side) {
+      const names = ["أبو الجود", "خالد_VIP", "سارة_99", "الأسطورة", "ملك_البث", "نور"];
+      const groups = appState.giftGroups[side] || [];
+      const allGifts = groups.flatMap(g => g.gifts || []);
+      const picked = allGifts.length
+        ? allGifts[Math.floor(Math.random() * allGifts.length)]
+        : { name: "وردة", icon: "🌹", points: 10 };
+      const rep = Math.random() < 0.35 ? 2 : 1;
+      const name = names[Math.floor(Math.random() * names.length)];
+      addSupporterContribution(side, name, picked.points * rep, {
+        giftName: picked.name,
+        giftIcon: picked.icon,
+        repeatCount: rep
+      });
+    }
+
+    window.WatanCupAPI = {
+      addSupport: (teamSide, supporterName, points, meta) => addSupporterContribution(teamSide, supporterName, points, meta),
+      handleEvent: (payload) => handleExternalTikTokEvent(payload)
+    };
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `watan-cup-backup-${Date.now()}.json`;
+      a.click();
+    }
+
+    function importBackup(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.clubs) || !parsed.tournament) {
+            return alert("ملف النسخة الاحتياطية غير صالح.");
+          }
+          if (!confirm("هل تريد استعادة هذه النسخة الاحتياطية واستبدال البيانات الحالية؟")) return;
+          appState = parsed;
+          normalizeStateIntegrity();
+          applyZoom();
+          saveState();
+          closeModal("tiktok-modal");
+          renderArena();
+          renderBracket();
+          renderClubsManager();
+          renderHistory();
+          alert("✅ تم استيراد النسخة الاحتياطية بنجاح!");
+        } catch (err) {
+          alert("تعذر قراءة ملف النسخة الاحتياطية.");
+        } finally {
+          input.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function factoryReset() {
+      if (!confirm("تحذير نهائي: سيتم مسح جميع البطولات، الكؤوس، والأندية المضافة وإعادة اللعبة لضبط المصنع!\nهل أنت متأكد؟")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    // ==================== 15. INIT ====================
+    loadState();
+    document.getElementById("sound-btn").textContent = appState.settings.soundOn ? "🔊" : "🔇";
+    renderArena();
+    renderBracket();
+  </script>
+</body>
+</html>
