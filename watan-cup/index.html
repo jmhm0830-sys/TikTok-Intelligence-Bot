@@ -832,11 +832,11 @@
     .pen-dot.miss { background: #dc2626; border-color: #f87171; }
   </style>
 </head>
-<body><div id="subgate" style="position:fixed;inset:0;z-index:99999;background:#101521;color:white;display:grid;place-items:center;font-family:sans-serif"><div style="width:min(90%,420px);text-align:center"><h2>🏆 WATAN CUP</h2><p>اشتراك شهري 10 دولار · تجربة مجانية ساعة واحدة</p><input id="subid" placeholder="اسم الحساب بالإنجليزية" style="padding:12px;width:90%"><p><input id="subemail" type="email" placeholder="البريد الإلكتروني" style="padding:12px;width:90%"></p><p><input id="subpass" type="password" placeholder="كلمة المرور" style="padding:12px;width:90%"></p><button onclick="auth(false)">إنشاء حساب وتجربة ساعة</button> <button onclick="auth(true)">دخول</button><p><input id="subtiktok" placeholder="اسم حساب TikTok للبث" style="padding:12px;width:90%"></p><p><input id="subcode" placeholder="رمز التحقق"></p><button onclick="verifyEmail()">تأكيد البريد وبدء التجربة</button><p id="submsg"></p><details><summary>لوحة المالك</summary><input id="adminkey" type="password" placeholder="مفتاح المالك"><button onclick="adminList()">عرض الحسابات</button><div id="adminlist"></div></details></div></div><script>
-let subToken=sessionStorage.getItem('wc_token')||'';let subActive=false;let subTikTok='';document.getElementById('subtiktok').value=localStorage.getItem('wc_tiktok')||'';
+<body><div id="subgate" style="position:fixed;inset:0;z-index:99999;background:#101521;color:white;display:grid;place-items:center;font-family:sans-serif"><div style="width:min(90%,420px);text-align:center"><h2>🏆 WATAN CUP</h2><p>اشتراك شهري 10 دولار · تجربة مجانية ساعة واحدة</p><input id="subid" placeholder="اسم الحساب بالإنجليزية" style="padding:12px;width:90%"><p><input id="subemail" type="email" placeholder="البريد الإلكتروني" style="padding:12px;width:90%"></p><p><input id="subpass" type="password" placeholder="كلمة المرور" style="padding:12px;width:90%"></p><button onclick="auth(false)">إنشاء حساب وتجربة ساعة</button> <button onclick="auth(true)">دخول</button><p><input id="subcode" placeholder="رمز التحقق"></p><button onclick="verifyEmail()">تأكيد البريد وبدء التجربة</button><p id="submsg"></p><details><summary>لوحة المالك</summary><input id="adminkey" type="password" placeholder="مفتاح المالك"><button onclick="adminList()">عرض الحسابات</button><div id="adminlist"></div></details></div></div><script>
+let subToken=sessionStorage.getItem('wc_token')||'';let subActive=false;
 async function api(url,data,key){let r=await fetch(url,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(subToken?{Authorization:'Bearer '+subToken}:{}),...(key?{'x-admin-key':key}:{})},body:data?JSON.stringify(data):undefined});let j=await r.json();if(!r.ok)throw Error(j.error);return j}
-async function auth(login){let device=localStorage.getItem('wc_device');if(!device){device=crypto.randomUUID();localStorage.setItem('wc_device',device)}try{if(!/^[a-z0-9._]{2,24}$/i.test(subtiktok.value.trim().replace(/^@/,'')))throw Error('أدخل اسم حساب TikTok صحيح');subTikTok=subtiktok.value.trim().replace(/^@/,'');localStorage.setItem('wc_tiktok',subTikTok);let j=await api('/api/auth',{id:subid.value,password:subpass.value,device,login,email:subemail.value});if(j.pending){submsg.textContent='أرسلنا رمز التحقق إلى بريدك';return}subToken=j.token;sessionStorage.setItem('wc_token',subToken);await checkSub()}catch(e){submsg.textContent=e.message}}
-async function verifyEmail(){try{let j=await api('/api/verify',{id:subid.value,code:subcode.value});subToken=j.token;sessionStorage.setItem('wc_token',subToken);await checkSub()}catch(e){submsg.textContent=e.message}} async function checkSub(){try{let j=await api('/api/status');subActive=j.active;subgate.style.display=j.active?'none':'grid';submsg.textContent=j.id?'انتهى الاشتراك أو تم إيقافه. راجع المالك.':'سجل الدخول أو أنشئ حساباً';if(j.active){subTikTok=subTikTok||localStorage.getItem('wc_tiktok')||'';if(!subTikTok){subgate.style.display='grid';submsg.textContent='أدخل حساب TikTok ثم اضغط دخول';return}let f=document.getElementById('cfg-ws-url');if(f&&!f.value)f.value=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/live';if(!window.subWS||window.subWS.readyState>1){window.subWS=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live?token='+encodeURIComponent(subToken)+'&username='+encodeURIComponent(subTikTok));window.subWS.onmessage=e=>{if(!subActive)return;const d=JSON.parse(e.data);if(d.type==='bridge-status'){const p=document.getElementById('tiktok-status-pill');if(p)p.textContent=d.connected?'🟢 TikTok LIVE متصل':(d.message||'📡 TikTok غير متصل');return}handleExternalTikTokEvent(d)}}}else if(window.subWS)window.subWS.close()}catch{ subActive=false;subgate.style.display='grid';submsg.textContent='تعذر التحقق من الخادم'}}
+async function auth(login){let device=localStorage.getItem('wc_device');if(!device){device=crypto.randomUUID();localStorage.setItem('wc_device',device)}try{let j=await api('/api/auth',{id:subid.value,password:subpass.value,device,login,email:subemail.value});if(j.pending){submsg.textContent='أرسلنا رمز التحقق إلى بريدك';return}subToken=j.token;sessionStorage.setItem('wc_token',subToken);await checkSub()}catch(e){submsg.textContent=e.message}}
+async function verifyEmail(){try{let j=await api('/api/verify',{id:subid.value,code:subcode.value});subToken=j.token;sessionStorage.setItem('wc_token',subToken);await checkSub()}catch(e){submsg.textContent=e.message}} async function checkSub(){try{let j=await api('/api/status');subActive=j.active;subgate.style.display=j.active?'none':'grid';submsg.textContent=j.id?'انتهى الاشتراك أو تم إيقافه. راجع المالك.':'سجل الدخول أو أنشئ حساباً'}catch{subActive=false;subgate.style.display='grid';submsg.textContent='تعذر التحقق من الخادم'}}
 async function adminList(){try{let key=adminkey.value;let users=await api('/api/admin',null,key);adminlist.replaceChildren();for(let u of users){let row=document.createElement('div');row.textContent=u.id+' — '+(u.active?'نشط':'متوقف')+' — '+new Date(u.until).toLocaleString();for(let [a,t] of [['renew','تجديد 30 يوم'],['days','إضافة أيام'],['stop','إنهاء الاشتراك'],['block','حظر'],['enable','رفع الحظر']]){let b=document.createElement('button');b.textContent=t;b.onclick=async()=>{try{let days=a==='days'?Number(prompt('عدد الأيام')):undefined;await api('/api/admin/action',{id:u.id,action:a,days},key);adminList();checkSub()}catch(e){alert(e.message)}};row.appendChild(b)}adminlist.appendChild(row)}}catch(e){alert(e.message)}}
 checkSub();setInterval(checkSub,5000);
 </script>
@@ -882,9 +882,9 @@ checkSub();setInterval(checkSub,5000);
       </nav>
 
       <div class="nav-actions">
-        <span id="tiktok-status-pill" class="tiktok-pill">📡 TikTok: وضع يدوي</span>
+        <span id="tiktok-status-pill" class="tiktok-pill">🎮 وضع اللعب اليدوي</span>
         <button class="btn btn-sm btn-purple" onclick="openGiftsModal()">🎁 الهدايا</button>
-        <button class="btn btn-sm" onclick="openTikTokModal()">⚙️ إعدادات & TikTok</button>
+        <button class="btn btn-sm" onclick="openTikTokModal()">⚙️ إعدادات البطولة</button>
         <button class="btn btn-sm" onclick="changeZoom(-0.05)" title="تصغير الواجهة">🔍-</button>
         <span id="zoom-label" style="font-size:0.75rem; font-weight:800; color:var(--gold-1);">100%</span>
         <button class="btn btn-sm" onclick="changeZoom(0.05)" title="تكبير الواجهة">🔍+</button>
@@ -1319,7 +1319,7 @@ checkSub();setInterval(checkSub,5000);
   <div class="modal-backdrop hidden" id="tiktok-modal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 class="gold-text">📡 إعدادات البطولة وربط TikTok LIVE</h3>
+        <h3 class="gold-text">⚙️ إعدادات البطولة</h3>
         <button class="btn btn-sm" onclick="closeModal('tiktok-modal')">✖</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:12px;">
@@ -1337,15 +1337,7 @@ checkSub();setInterval(checkSub,5000);
         </div>
 
         <hr style="border-color:rgba(255,255,255,0.1);" />
-        <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.55;">
-          <b>الربط الاختياري مع TikTok LIVE:</b> اللعبة تعمل الآن بالكامل بدون إنترنت في الوضع اليدوي. عند تشغيل خادم خارجي (مثل <b>TikFinity</b> أو <b>Node.js</b>)، يستقبل النظام اسم الداعم وصورته واسم الهدية وعدد التكرارات وقيمتها مع منع التكرار. <i>(تنبيه: الربط الخارجي غير متصل حتى تقوم بتشغيل خادمك المحلي واختباره).</i>
-        </p>
         <div class="form-field">
-          <label>رابط خادم WebSocket (اختياري - مثال: ws://localhost:8081)</label>
-          <input type="text" id="cfg-ws-url" class="input" placeholder="ws://localhost:8081" />
-        </div>
-        <div class="form-grid">
-          <div class="form-field">
             <label>كلمة دعم النادي أ في الشات</label>
             <input type="text" id="cfg-kw-a" class="input" value="!1" />
           </div>
@@ -1356,8 +1348,8 @@ checkSub();setInterval(checkSub,5000);
         </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-green" onclick="connectTikTokBridge()">💾 حفظ وتفعيل الربط (إن وُجد)</button>
-          <button class="btn" onclick="disconnectTikTokBridge()">قطع الاتصال</button>
+          <button class="btn btn-green" onclick="connectTikTokBridge()">💾 حفظ الإعدادات</button>
+          
         </div>
 
         <hr style="border-color:rgba(255,255,255,0.1);" />
@@ -3046,77 +3038,8 @@ checkSub();setInterval(checkSub,5000);
       openModal("tiktok-modal");
     }
 
-    function connectTikTokBridge() {
-      appState.settings.defaultDuration = Math.max(15, parseInt(document.getElementById("cfg-duration").value, 10) || 180);
-      appState.settings.stopSupportOnEnd = document.getElementById("cfg-stop-on-end").checked;
-      appState.settings.wsUrl = document.getElementById("cfg-ws-url").value.trim();
-      appState.settings.kwA = document.getElementById("cfg-kw-a").value.trim() || "!1";
-      appState.settings.kwB = document.getElementById("cfg-kw-b").value.trim() || "!2";
-      saveState();
-      renderArena();
-
-      if (!appState.settings.wsUrl) {
-        closeModal("tiktok-modal");
-        return;
-      }
-
-      disconnectTikTokBridge();
-      const pill = document.getElementById("tiktok-status-pill");
-      pill.textContent = "📡 TikTok: جاري الاتصال...";
-
-      try {
-        return; // Subscription-managed connection only.
-          tikTokWS = new WebSocket(appState.settings.wsUrl);
-        tikTokWS.onopen = () => {
-          pill.textContent = "🟢 TikTok LIVE متصل";
-          pill.classList.add("connected");
-          closeModal("tiktok-modal");
-        };
-        tikTokWS.onmessage = (evt) => {
-          try {
-            handleExternalTikTokEvent(JSON.parse(evt.data));
-          } catch (err) {}
-        };
-        tikTokWS.onclose = () => {
-          pill.textContent = "📡 TikTok: غير متصل";
-          pill.classList.remove("connected");
-        };
-        tikTokWS.onerror = () => {
-          pill.textContent = "⚠️ تعذر الاتصال بالخادم";
-          pill.classList.remove("connected");
-        };
-      } catch (e) {
-        alert("رابط WebSocket غير صالح.");
-      }
-    }
-
-    function disconnectTikTokBridge() {
-      if (tikTokWS) { tikTokWS.close(); tikTokWS = null; }
-      const pill = document.getElementById("tiktok-status-pill");
-      pill.textContent = "📡 TikTok: وضع يدوي";
-      pill.classList.remove("connected");
-    }
-
-    // Connect automatically when served by the WATAN CUP bridge.
-    if (location.protocol === "http:" || location.protocol === "https:") {
-      window.addEventListener("load", () => {
-        const field = document.getElementById("cfg-ws-url");
-        if (!appState.settings.wsUrl) {
-          appState.settings.wsUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/live";
-        }
-        field.value = appState.settings.wsUrl;
-        // Preserve the current game settings without requiring a button click.
-        const pill = document.getElementById("tiktok-status-pill");
-        try {
-          return; // Subscription-managed connection only.
-          tikTokWS = new WebSocket(appState.settings.wsUrl);
-          tikTokWS.onopen = () => { pill.textContent = "🟢 TikTok: الخادم متصل"; pill.classList.add("connected"); };
-          tikTokWS.onmessage = e => { try { handleExternalTikTokEvent(JSON.parse(e.data)); } catch (_) {} };
-          tikTokWS.onclose = () => { pill.textContent = "📡 TikTok: انقطع الاتصال"; pill.classList.remove("connected"); };
-        } catch (_) {}
-      });
-    }
-
+    function connectTikTokBridge() { appState.settings.defaultDuration=Math.max(15,parseInt(document.getElementById("cfg-duration").value,10)||180); appState.settings.stopSupportOnEnd=document.getElementById("cfg-stop-on-end").checked; appState.settings.kwA=document.getElementById("cfg-kw-a").value; appState.settings.kwB=document.getElementById("cfg-kw-b").value; appState.settings.wsUrl=""; if(typeof saveState==="function")saveState(); closeModal("tiktok-modal"); }
+    function disconnectTikTokBridge() {}
     function findGiftMatchByName(giftName) {
       if (!giftName) return null;
       const needle = String(giftName).trim().toLowerCase();
